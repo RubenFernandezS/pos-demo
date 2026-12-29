@@ -1,0 +1,78 @@
+.report-container {
+  padding: 20px;
+}
+
+.date-selector {
+  margin-bottom: 20px;
+}
+
+.totals-section {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.card-total {
+  border: none ;
+  box-shadow: 7px 7px 6px rgba(0, 112, 241, 0.228);
+}
+
+.total-card {
+  padding: 15px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  flex: 1;
+  text-align: center;
+}
+
+.card-product {
+  box-shadow: 0px 0px 10px rgba(30, 31, 32, 0.345);
+}
+
+.products-section, .bills-section {
+  margin-bottom: 30px;
+}
+
+.card-bill {
+  box-shadow: 0px 0px 10px rgba(30, 31, 32, 0.345);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 10px;
+  border: 1px solid #ddd;
+  text-align: left;
+}
+
+th {
+  background-color: #f5f5f5;
+}
+
+.loading, .error {
+  text-align: center;
+  padding: 20px;
+}
+
+.error {
+  color: red;
+}
+
+.form-control {
+  border: solid 3px #1f92da;
+}
+
+.fecha{
+  margin: 0;
+  position: relative;
+  top: 10px;
+  left: 9px;
+  background-color: white;
+  padding: 0 5px 0 4px;
+  font-size: 18px;
+  font-weight: bold;
+}
+

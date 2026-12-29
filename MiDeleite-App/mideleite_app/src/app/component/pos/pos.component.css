@@ -1,0 +1,97 @@
+.button {
+  width: 100%;
+  height: 45px;
+  margin: auto;
+  background-color: #ffca28;
+  border: none;
+  border-radius: 4px;
+  margin-bottom: 4px;
+  font-size: 18px;
+}
+.divisor-bill {
+  margin-top: 6px;
+}
+
+.button:hover {
+  background-color: #ffe082;
+}
+
+.button-selection {
+  background-color: #ffe082;
+}
+
+.button-product {
+  width: 180px;
+  height: 45px;
+  background-color: #2196f3;
+  border: none;
+  border-radius: 4px;
+  margin-bottom: 4px;
+  font-size: 18px;
+}
+
+.form-control {
+  height: unset;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+.input-group {
+  width: 100px;
+}
+
+/* Estilo para la tabla */
+.table {
+  font-size: 0.9rem;
+}
+
+/* Ajuste para el ícono de eliminar */
+.btn-danger {
+  padding: 0.25rem 0.5rem;
+}
+.icon {
+  width: 75px;
+}
+
+.sinpe {
+  width: 90%;
+  height: 70%;
+  margin-top: 5px;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Elimina los botones para Firefox */
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+.cambio {
+  border: none;
+  outline: none;
+  border-bottom: 2px solid blue;
+  font-size: 22px;
+}
+
+.active {
+  height: 4px;
+  background-color: #f32c12;
+  border: none;
+  filter: blur(2px);
+}
+
+.notification {
+  display: flex;
+  align-items: center;
+  border-radius: 5px;
+  padding: 5px 5px 5px 15px;
+  margin: 10px 0px 10px 0px;
+  height: 45px;
+  color: aliceblue;
+  font-weight: bold;
+  letter-spacing: 0.03em;
+}

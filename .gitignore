@@ -1,0 +1,10 @@
+MiDeleite-App/mideleite_app/dist
+MiDeleite-API/pos/MiDeleite.AccessData/bin
+MiDeleite-API/pos/MiDeleite.AccessData/obj/Debug
+MiDeleite-API/pos/MiDeleite.Models/bin
+MiDeleite-API/pos/MiDeleite.Models/obj
+MiDeleite-API/pos/mideleite-api/bin
+MiDeleite-API/pos/mideleite-api/obj
+MiDeleite-API/pos/MiDeleite.Tests/bin
+MiDeleite-API/pos/MiDeleite.Tests/obj
+.env

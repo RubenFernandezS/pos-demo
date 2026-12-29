@@ -1,0 +1,9 @@
+services:
+  api:
+    image: "ferseg/mideleite-api"
+    ports:
+      - "3000:8080"
+    environment:
+      # Se leen de un archivo .env junto a este (no se versiona)
+      ConnectionStrings__DefaultConnection: "${DB_CONNECTION:?Falta DB_CONNECTION}"
+      Jwt__Key: "${JWT_KEY:?Falta JWT_KEY}"

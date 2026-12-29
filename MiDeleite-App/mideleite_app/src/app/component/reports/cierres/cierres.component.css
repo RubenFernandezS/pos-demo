@@ -1,0 +1,78 @@
+/* cierre-caja.component.css */
+.container {
+  padding: 20px;
+}
+
+.form-group {
+  margin-bottom: 15px;
+}
+
+.form-control {
+  border: solid 3px #1f92da;
+}
+
+.fecha{
+  margin: 0;
+  position: relative;
+  top: 10px;
+  left: 9px;
+  background-color: white;
+  padding: 0 8px 0 4px;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.btn {
+  margin-right: 10px;
+}
+
+.ml-2 {
+  margin-left: 10px;
+}
+
+.modal-header {
+  background-color: rgb(173, 173, 173) !important;
+}
+
+.table-responsive {
+  border-radius: 4px;
+}
+
+.text-muted {
+  font-size: 0.8rem;
+}
+
+/* Estilo para los campos de sólo lectura */
+input[readonly] {
+  background-color: #f8f9fa;
+}
+
+/* Estilos para los totales */
+.total-section {
+  font-weight: bold;
+  background-color: #f1f1f1;
+}
+
+/* Estilos para los filtros de fecha */
+.card {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  margin-bottom: 20px;
+}
+
+.card-title {
+  font-size: 1.1rem;
+  margin-bottom: 15px;
+  color: #495057;
+}
+
+.input-group-text {
+  background-color: #f8f9fa;
+  border-color: #ced4da;
+}
+
+/* Ajustes responsive para los filtros */
+@media (max-width: 768px) {
+  .col-md-4 {
+    margin-bottom: 10px;
+  }
+}
