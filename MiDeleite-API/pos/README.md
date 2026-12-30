@@ -19,7 +19,6 @@ dotnet user-secrets set "Jwt:Key" "<clave aleatoria>"
 ```
 
 **Servidor:** variables de entorno `ConnectionStrings__DefaultConnection` y `Jwt__Key`.
-Con Docker, un archivo `.env` junto a `docker-compose.yaml` con `DB_CONNECTION` y `JWT_KEY`.
 
 Los orígenes que pueden llamar a la API desde el navegador están en `Cors:AllowedOrigins`
 (`appsettings.<Entorno>.json`).
