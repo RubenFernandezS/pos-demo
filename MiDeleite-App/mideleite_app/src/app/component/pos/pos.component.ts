@@ -308,7 +308,18 @@ export class PosComponent implements OnInit {
   }
 
   public get cantidadesValidas(): boolean {
-    return this.concepts.every((item) => item.quantity > 0);
+    return this.concepts.every(
+      (item) => item.quantity > 0 && !this.excedeExistencias(item)
+    );
+  }
+
+  // Existencias cargadas en pantalla; el servidor las vuelve a comprobar al cobrar
+  public getStock(productId: number): number {
+    return this.lstProduct.find((p) => p.id === productId)?.stock ?? 0;
+  }
+
+  public excedeExistencias(item: Concept): boolean {
+    return item.quantity > this.getStock(item.idProduct);
   }
 
   public removeItem(index: number) {

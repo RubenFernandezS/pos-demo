@@ -103,6 +103,8 @@
                 </button>
                 <input
                   class="form-control text-center quantity"
+                  [class.border-danger]="excedeExistencias(item)"
+                  [class.text-danger]="excedeExistencias(item)"
                   type="number"
                   min="1"
                   [ngModel]="item.quantity"
@@ -116,7 +118,18 @@
                 </button>
               </div>
             </td>
-            <td>{{ getProductName(item.idProduct) }}</td>
+            <td>
+              {{ getProductName(item.idProduct) }}
+              <div
+                *ngIf="excedeExistencias(item)"
+                class="text-danger fw-bold"
+                role="alert"
+              >
+                <i class="bi bi-exclamation-triangle me-1"></i>
+                No hay existencias suficientes: quedan
+                {{ getStock(item.idProduct) }}
+              </div>
+            </td>
             <td>{{ item.price | currency : "CRC" : "₡" }}</td>
             <td>{{ item.subTotal | currency : "CRC" : "₡" }}</td>
             <td>
@@ -147,6 +160,9 @@
       >
         <button
           class="btn btn-info"
+          [title]="
+            cantidadesValidas ? '' : 'Corrija las cantidades para poder pagar'
+          "
           [disabled]="!cantidadesValidas"
           (click)="openBillModal()"
         >
