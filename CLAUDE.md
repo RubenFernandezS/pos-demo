@@ -48,9 +48,11 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 **API** (`MiDeleite-API/pos`), tres proyectos más pruebas: `mideleite-api` (controladores, `Program.cs`) → `MiDeleite.AccessData` (EF Core + Pomelo) → `MiDeleite.Models` (entidades y DTO).
 
 - Las ventas y la caja se modifican solo desde `mideleite-api/Servicios` (`VentasService`, `CajaService`), que usan `ApplicationDbContext` directamente. Rechazan con `ReglaNegocioException`, que un filtro convierte en 400/404/409 con `message` para mostrar al usuario.
+- `ConsultasService` hace los listados por páginas (`PaginaDTO<T>`, máximo 100 por página) y los reportes. Recibe días de Costa Rica y los convierte a UTC. Los nombres para mostrar (`Bill.Cliente`, `Concept.Producto`...) son propiedades `[NotMapped]` que llena este servicio.
+- `ProductosService` guarda los productos. `Stock` solo cambia si el usuario lo modificó en el formulario (`StockAnterior` es el valor que veía); si las ventas lo cambiaron mientras tanto, responde 409.
 - El resto de controladores usa `IContenedorTrabajo` (unidad de trabajo): un repositorio por entidad y un único `Save()`. Una entidad nueva requiere `DbSet` en `ApplicationDbContext`, repositorio con su interfaz y propiedad en `ContenedorTrabajo` y su interfaz.
-- Salvo en usuarios, los controladores reciben y devuelven las entidades EF directamente. Para usuarios se usan `UserSaveDTO` (entrada) y `UserInfoDTO` (salida, sin contraseña).
-- Varios endpoints envuelven la respuesta en `Response<T>` (`success`, `message`, `data`) y devuelven errores con HTTP 200 y `success: false`. `UsersController` y el login ya usan códigos HTTP reales; es el estilo a seguir.
+- La entrada se recibe en DTO con validación (`ProductoSaveDTO`, `ClienteSaveDTO`, `UserSaveDTO`...). La salida son las entidades EF, salvo en usuarios (`UserInfoDTO`, sin contraseña).
+- Los errores usan el código HTTP real con `{ success: false, message }`, incluidos los de validación. En la App, `mensajeError` (`utils/http.ts`) obtiene el texto para mostrar. Algunos endpoints envuelven también el éxito en `Response<T>`.
 - `Status` 1 = activo, 0 = inactivo o anulado, en casi todas las tablas.
 
 **Acceso:** los roles son `admin` y `user` (cajero), en `Custom/Roles.cs`. El JWT lleva el rol y `OnTokenValidated` (`Program.cs`) comprueba en la base, en cada petición, que el usuario siga activo y con el mismo rol. Lo reservado al administrador lleva `[Authorize(Roles = Roles.Admin)]` en la API; `AuthGuard` (`data.roles`) y los botones ocultos en la App son solo presentación. Hoy un cajero puede editar y desactivar clientes. `JwtInterceptor` cierra la sesión ante un 401; la sesión se guarda en `sessionStorage`.
@@ -62,21 +64,20 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 **Flujo de venta y caja:**
 - `POST /Bills` recibe productos, cantidades y pagos (`VentaDTO`). El servidor pone precios y total, exige que los pagos sumen el total, descuenta `Stock` y guarda todo en una transacción. `ClaveVenta` identifica el cobro: repetirlo devuelve la misma factura.
 - Cada usuario tiene como máximo una caja abierta (`CierresCaja` con `HoraCierre` nula; lo garantiza el índice único de `AbiertaPor`) y no se vende sin ella. `Version` cambia con cada venta o anulación, y el cierre se rechaza si no coincide con el resumen que vio el usuario.
+- El administrador puede cerrar la caja de otro usuario (`POST /CierreCaja/{id}/cerrar`, en Reportes > Cierres); `IdUserCierre` guarda quién la cerró.
 - Anular exige motivo y devuelve inventario; activar lo vuelve a descontar. Las facturas sin `IdCaja` son anteriores a este flujo y no mueven inventario. Un cierre ya hecho no se recalcula.
 - `Reintentos.Ejecutar` repite la operación ante conflictos. Guardar siempre en el orden caja → productos → factura: otro orden produce bloqueos mutuos en MySQL que las pruebas en memoria no detectan.
-- Las fechas se guardan en UTC. En la App, los filtros por día usan `src/app/utils/fecha.ts` (hora de Costa Rica), no `toISOString()`.
-- El cliente 1 es "Sin Cliente", usado por defecto en las ventas.
+- Las fechas se guardan en UTC. En la App, los días de los filtros salen de `src/app/utils/fecha.ts` (hora de Costa Rica), no de `toISOString()`.
+- El cliente 1 es "Sin Cliente", usado por defecto en las ventas: no se puede desactivar ni borrar.
+- Los tiquetes son plantillas HTML: todo texto escrito por usuarios pasa por `escaparHtml` (`utils/html.ts`).
 
 ## Problemas conocidos
 
-Las fases 1 (acceso seguro) y 2 (ventas y caja) están terminadas. No tomar estos comportamientos como intencionales ni copiarlos.
+Las fases 1 (acceso seguro), 2 (ventas y caja) y 3 (errores y rendimiento) están terminadas. No tomar estos comportamientos como intencionales ni copiarlos.
 
-Fase 3, errores y rendimiento:
-- `Repository.Remove(int id)` no borra nada aunque la API responda éxito.
-- Los reportes hacen dos peticiones por cada factura y los listados no paginan.
-- Editar un producto envía también `Stock`: si hubo ventas con el formulario abierto, las existencias quedan con el valor viejo.
-- Si se desactiva a un usuario con la caja abierta, nadie más puede cerrarla.
-- Las plantillas de tiquete insertan nombres sin escapar en el HTML.
+Mantenimiento pendiente: sacar de Git los archivos generados y actualizar Angular y .NET.
+
+- El punto de venta carga todos los productos y clientes, y abre siempre en la categoría 1.
 
 Fase 4: mejoras de interfaz y funciones nuevas.
 

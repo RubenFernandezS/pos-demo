@@ -12,19 +12,19 @@ namespace mideleite_api.Controllers
     [Route("api/[controller]")]
     [Authorize]
     [ApiController]
-    public class BillsController(IContenedorTrabajo contenedorTrabajo, VentasService ventas) : ControllerBase
+    public class BillsController(
+        IContenedorTrabajo contenedorTrabajo, VentasService ventas, ConsultasService consultas) : ControllerBase
     {
         private string IdUser => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
+        /// <summary>Más recientes primero. Los días son de Costa Rica y ambos se incluyen.</summary>
         [HttpGet]
-        public IEnumerable<Bill> Get()
-        {
-            var nombres = contenedorTrabajo.User.GetAll().ToDictionary(u => u.Id, u => u.Name);
-            var bills = contenedorTrabajo.Bill.GetAll().ToList();
-            foreach (var bill in bills.Where(b => b.IdUser != null))
-                bill.Cajero = nombres.GetValueOrDefault(bill.IdUser!);
-            return bills;
-        }
+        public Task<PaginaDTO<Bill>> Get(DateOnly? desde, DateOnly? hasta, int pagina = 1, int tamano = 25) =>
+            consultas.Facturas(desde, hasta, pagina, tamano);
+
+        /// <summary>El período completo, sin páginas.</summary>
+        [HttpGet("exportar")]
+        public Task<List<Bill>> Exportar(DateOnly? desde, DateOnly? hasta) => consultas.TodasLasFacturas(desde, hasta);
 
         [HttpGet("{id:int}")]
         public ActionResult<Bill> Get(int id)

@@ -58,6 +58,7 @@ namespace MiDeleite.AccessData.Data
                 e.Property(b => b.MotivoAnulacion).HasMaxLength(AnularDTO.MaxMotivo);
                 e.Property(b => b.IdUserAnulacion).HasMaxLength(10);
                 e.Property(b => b.FechaAnulacion).HasColumnType("datetime");
+                e.HasIndex(b => b.Date); // filtros por día
                 e.HasIndex(b => b.ClaveVenta).IsUnique();
                 e.HasOne<User>().WithMany().HasForeignKey(b => b.IdUser).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne<CierresCaja>().WithMany().HasForeignKey(b => b.IdCaja).OnDelete(DeleteBehavior.Restrict);
@@ -90,6 +91,8 @@ namespace MiDeleite.AccessData.Data
                 e.Property(c => c.IdUser).HasMaxLength(10);
                 e.Property(c => c.AbiertaPor).HasMaxLength(10);
                 e.Property(c => c.Version).IsConcurrencyToken();
+                e.Property(c => c.IdUserCierre).HasMaxLength(10);
+                e.HasIndex(c => c.HoraCierre); // filtros por día
                 e.HasIndex(c => c.AbiertaPor).IsUnique();
                 e.HasOne<User>().WithMany().HasForeignKey(c => c.IdUser).OnDelete(DeleteBehavior.Restrict);
             });

@@ -2,8 +2,10 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Bill } from '../models/bill';
+import { Pagina } from '../models/pagina';
 import { Venta } from '../models/venta';
 import { Response } from '../models/response';
+import { parametros } from '../utils/http';
 import { environment } from 'src/environments/environment';
 
 @Injectable({
@@ -14,8 +16,18 @@ export class BillService {
 
   constructor(private http: HttpClient) {}
 
-  get(): Observable<Bill[]> {
-    return this.http.get<Bill[]>(this.url);
+  /** Más recientes primero. Días de Costa Rica (YYYY-MM-DD), ambos incluidos. */
+  get(desde: string, hasta: string, pagina: number): Observable<Pagina<Bill>> {
+    return this.http.get<Pagina<Bill>>(this.url, {
+      params: parametros({ desde, hasta, pagina }),
+    });
+  }
+
+  /** El período completo, sin páginas. */
+  exportar(desde: string, hasta: string): Observable<Bill[]> {
+    return this.http.get<Bill[]>(this.url + '/exportar', {
+      params: parametros({ desde, hasta }),
+    });
   }
 
   getById(id: number): Observable<Bill> {

@@ -1,10 +1,12 @@
 import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { Product } from '../../models/product';
+import { paginaVacia } from '../../models/pagina';
 import { ProductService } from '../../services/product.service';
 import { CategoryService } from 'src/app/services/category.service';
 import { Category } from 'src/app/models/category';
-import { Response } from 'src/app/models/response';
 import { AuthService } from 'src/app/services/auth.service';
+import { mensajeError } from 'src/app/utils/http';
 
 declare var bootstrap: any;
 
@@ -14,14 +16,19 @@ declare var bootstrap: any;
   styleUrls: ['./product.component.css'],
 })
 export class ProductComponent implements OnInit {
-  products: Product[] = [];
+  products = paginaVacia<Product>();
+  buscar: string = '';
   categorys: Category[] = [];
   isAdmin: boolean = this.authService.userData?.role === 'admin';
   loading: boolean = false;
+  guardando: boolean = false;
   error: string | null = null;
+  private carga?: Subscription;
 
   // Producto para editar o nuevo producto
   currentProduct: Product = this.resetProduct();
+  // Existencias al abrir el formulario: si no se tocan, el servidor conserva las suyas
+  private stockAnterior: number = 0;
   formTitle: string = 'Producto';
   isNewProduct: boolean = true;
 
@@ -47,17 +54,18 @@ export class ProductComponent implements OnInit {
     );
   }
 
-  loadProducts(): void {
+  loadProducts(pagina: number = this.products.pagina): void {
     this.loading = true;
     this.error = null;
 
-    this.productService.get().subscribe({
+    this.carga?.unsubscribe();
+    this.carga = this.productService.listado(this.buscar, pagina).subscribe({
       next: (data) => {
         this.products = data;
         this.loading = false;
       },
       error: (err) => {
-        this.error = 'Error al cargar los productos: ' + err.message;
+        this.error = mensajeError(err, 'Error al cargar los productos');
         this.loading = false;
       },
     });
@@ -69,15 +77,16 @@ export class ProductComponent implements OnInit {
         this.categorys = data;
       },
       error: (err) => {
-        this.error = 'Error al cargar las categorías: ' + err.message;
-        this.loading = false;
+        this.error = mensajeError(err, 'Error al cargar las categorías');
       },
     });
   }
 
+  getCategoryName(id: number): string {
+    return this.categorys.find((c) => c.id === id)?.name ?? '—';
+  }
+
   resetProduct(): Product {
-    const defaultCategoryId =
-      this.categorys.length > 0 ? this.categorys[0].id : 0;
     return {
       id: 0,
       name: '',
@@ -92,20 +101,19 @@ export class ProductComponent implements OnInit {
 
   openAddModal(): void {
     this.isNewProduct = true;
-    this.currentProduct = this.resetProduct();
-    this.formTitle = 'Agregar Producto';
-    // Asegurarse de que las categorías estén cargadas
-    if (this.categorys.length === 0) {
-      this.getCategory();
-    }
-
-    this.productModal.show();
+    this.openModal(this.resetProduct(), 'Agregar Producto');
   }
 
   openEditModal(product: Product): void {
     this.isNewProduct = false;
-    this.currentProduct = { ...product }; // Clonar para evitar referencias directas
-    this.formTitle = 'Editar Producto';
+    this.openModal({ ...product }, 'Editar Producto'); // Clonar para evitar referencias directas
+  }
+
+  private openModal(product: Product, title: string): void {
+    this.currentProduct = product;
+    this.stockAnterior = product.stock;
+    this.formTitle = title;
+    this.error = null;
     // Asegurarse de que las categorías estén cargadas
     if (this.categorys.length === 0) {
       this.getCategory();
@@ -114,36 +122,34 @@ export class ProductComponent implements OnInit {
   }
 
   saveProduct(product: Product): void {
-    if (this.isNewProduct) {
-      this.productService.post(product).subscribe({
-        next: (data: Response<Product>) => {
-          this.loadProducts();
-          this.productModal.hide();
-        },
-        error: (err) => {
-          this.error = 'Error al agregar el producto: ' + err.message;
-        },
-      });
-    } else {
-      this.productService.put(product).subscribe({
-        next: (data: Response<Product>) => {
-          this.loadProducts();
-          this.productModal.hide();
-        },
-        error: (err) => {
-          this.error = 'Error al actualizar el producto: ' + err.message;
-        },
-      });
-    }
+    if (this.guardando) return;
+    this.guardando = true;
+    this.error = null;
+
+    const peticion = this.isNewProduct
+      ? this.productService.post(product)
+      : this.productService.put(product, this.stockAnterior);
+    peticion.subscribe({
+      next: () => {
+        this.guardando = false;
+        this.productModal.hide();
+        this.loadProducts();
+      },
+      error: (err) => {
+        // El formulario sigue abierto con lo escrito
+        this.guardando = false;
+        const mensaje = mensajeError(err, 'Error al guardar el producto');
+        if (err.status === 409) this.loadProducts(); // Las existencias cambiaron
+        this.error = mensaje;
+      },
+    });
   }
 
   deleteProduct(product: Product): void {
     this.productService.changeStatus(product).subscribe({
-      next: () => {
-        this.loadProducts();
-      },
+      next: () => this.loadProducts(),
       error: (err) => {
-        this.error = 'Error al eliminar el producto: ' + err.message;
+        this.error = mensajeError(err, 'Error al cambiar el estado del producto');
       },
     });
   }

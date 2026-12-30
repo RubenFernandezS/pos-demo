@@ -18,7 +18,7 @@
                 type="date"
                 class="form-control"
                 [(ngModel)]="startDate"
-                (ngModelChange)="onDateChange($event)"
+                (ngModelChange)="load()"
               />
             </div>
             <div class="col-md-2 mt-0">
@@ -27,11 +27,11 @@
                 type="date"
                 class="form-control"
                 [(ngModel)]="endDate"
-                (ngModelChange)="onDateChange($event)"
+                (ngModelChange)="load()"
               />
             </div>
             <div class="col-md-2 d-flex mt-4">
-              <button class="btn btn-primary me-2" (click)="applyDateFilters()">
+              <button class="btn btn-primary me-2" (click)="load()">
                 <i class="bi bi-funnel"></i> Filtrar
               </button>
             </div>
@@ -54,7 +54,7 @@
       <div class="card bg-info-subtle card-total">
         <div class="card-body">
           <h5 class="card-title">Total Vendido</h5>
-          <p class="card-text">₡{{ totalSales | number : "1.2-2" }}</p>
+          <p class="card-text">₡{{ reporte.total | number : "1.2-2" }}</p>
         </div>
       </div>
     </div>
@@ -62,7 +62,7 @@
       <div class="card bg-info-subtle card-total">
         <div class="card-body">
           <h5 class="card-title">Total Efectivo</h5>
-          <p class="card-text">₡{{ totalCash | number : "1.2-2" }}</p>
+          <p class="card-text">₡{{ reporte.efectivo | number : "1.2-2" }}</p>
         </div>
       </div>
     </div>
@@ -70,7 +70,7 @@
       <div class="card bg-info-subtle card-total">
         <div class="card-body">
           <h5 class="card-title">Total Tarjeta</h5>
-          <p class="card-text">₡{{ totalCard | number : "1.2-2" }}</p>
+          <p class="card-text">₡{{ reporte.tarjeta | number : "1.2-2" }}</p>
         </div>
       </div>
     </div>
@@ -78,7 +78,7 @@
       <div class="card bg-info-subtle card-total">
         <div class="card-body">
           <h5 class="card-title">Total Sinpe</h5>
-          <p class="card-text">₡{{ totalSinpe | number : "1.2-2" }}</p>
+          <p class="card-text">₡{{ reporte.sinpe | number : "1.2-2" }}</p>
         </div>
       </div>
     </div>
@@ -88,10 +88,10 @@
   <div class="card mb-4 mt-5 card-product">
     <div class="card-header">Productos Vendidos</div>
     <div class="card-body">
-      <div *ngIf="productSales.length === 0">
+      <div *ngIf="reporte.productos.length === 0">
         No hay productos vendidos en esta fecha.
       </div>
-      <table class="table table-striped" *ngIf="productSales.length > 0">
+      <table class="table table-striped" *ngIf="reporte.productos.length > 0">
         <thead>
           <tr>
             <th>Producto</th>
@@ -99,9 +99,9 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let product of productSales">
-            <td>{{ product.name }}</td>
-            <td>{{ product.quantity }}</td>
+          <tr *ngFor="let product of reporte.productos">
+            <td>{{ product.nombre }}</td>
+            <td>{{ product.cantidad }}</td>
           </tr>
         </tbody>
       </table>
@@ -114,7 +114,7 @@
       <button
         class="btn btn-success"
         (click)="exportToExcel()"
-        [disabled]="filteredBills.length === 0"
+        [disabled]="bills.items.length === 0"
       >
         <i class="bi bi-file-earmark-excel"></i> Exportar a Excel
       </button>
@@ -123,12 +123,12 @@
 
   <!-- Bills Table -->
   <div class="card mb-5 mt-3 card-bill">
-    <div class="card-header">Facturas del Día</div>
+    <div class="card-header">Facturas del Período</div>
     <div class="card-body">
-      <div *ngIf="filteredBills.length === 0">
-        No hay productos vendidos en esta fecha.
+      <div *ngIf="bills.items.length === 0">
+        No hay facturas en este período.
       </div>
-      <table class="table table-striped" *ngIf="filteredBills.length > 0">
+      <table class="table table-striped" *ngIf="bills.items.length > 0">
         <thead>
           <tr>
             <th>ID</th>
@@ -141,13 +141,13 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let bill of filteredBills">
+          <tr *ngFor="let bill of bills.items">
             <td>{{ bill.id }}</td>
             <td>
               {{ bill.date | date : "dd/MM/yyyy HH:mm" }}
               <span class="badge bg-danger" *ngIf="bill.status !== 1">Anulada</span>
             </td>
-            <td>{{ bill.clientName || "Cliente " + bill.idClient }}</td>
+            <td>{{ bill.cliente || "Cliente " + bill.idClient }}</td>
             <td>₡{{ bill.total | number : "1.2-2" }}</td>
             <td>₡{{ bill.montoEfectivo | number : "1.2-2" }}</td>
             <td>₡{{ bill.montoTarjeta | number : "1.2-2" }}</td>
@@ -155,6 +155,7 @@
           </tr>
         </tbody>
       </table>
+      <app-paginador [datos]="bills" (cambio)="load($event)"></app-paginador>
     </div>
   </div>
 

@@ -8,19 +8,19 @@ namespace MiDeleite.Models.DTOs
         public const int MaxId = 10; // igual que la columna user.id
         public const int MinPassword = 8;
 
-        [Required, StringLength(MaxId)]
+        [Required(ErrorMessage = "La identificación es requerida."), StringLength(MaxId, ErrorMessage = "La identificación no puede exceder {1} caracteres.")]
         public string Id { get; set; } = "";
 
-        [Required, StringLength(50)]
+        [Required(ErrorMessage = "El nombre de usuario es requerido."), StringLength(50, ErrorMessage = "El nombre de usuario no puede exceder {1} caracteres.")]
         public string UserName { get; set; } = "";
 
-        [Required, StringLength(100)]
+        [Required(ErrorMessage = "El nombre es requerido."), StringLength(100, ErrorMessage = "El nombre no puede exceder {1} caracteres.")]
         public string Name { get; set; } = "";
 
-        [Required, RegularExpression("^(admin|user)$")]
+        [Required(ErrorMessage = "El rol es requerido."), RegularExpression("^(admin|user)$", ErrorMessage = "El rol no es válido.")]
         public string Role { get; set; } = "";
 
-        [Range(0, 1)]
+        [Range(0, 1, ErrorMessage = "El estado no es válido.")]
         public int Status { get; set; } = 1;
 
         // Obligatoria al crear. Al editar, vacía significa "no cambiar".

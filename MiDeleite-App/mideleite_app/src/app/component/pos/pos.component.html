@@ -1,3 +1,6 @@
+<div *ngIf="error" class="alert alert-danger m-2">
+  {{ error }}
+</div>
 <div class="row mx-0">
   <div class="col-2 px-2 mx-0 mt-2">
     <h4>
@@ -115,7 +118,7 @@
             </td>
             <td>{{ getProductName(item.idProduct) }}</td>
             <td>{{ item.price | currency : "CRC" : "₡" }}</td>
-            <td>{{ item.subtotal | currency : "CRC" : "₡" }}</td>
+            <td>{{ item.subTotal | currency : "CRC" : "₡" }}</td>
             <td>
               <button class="btn btn-danger btn-sm" (click)="removeItem(i)">
                 <i class="bi bi-trash"></i>
@@ -502,7 +505,7 @@
       </div>
       <div class="modal-body">
         <form #clientForm="ngForm">
-          <!--<input type="hidden" [(ngModel)]="client.id" name="id" />-->
+          <!--<input type="hidden" [(ngModel)]="newClient.id" name="id" />-->
 
           <div class="mb-3">
             <label for="name" class="form-label">Nombre *</label>
@@ -511,7 +514,7 @@
               class="form-control"
               id="name"
               name="name"
-              [(ngModel)]="client.name"
+              [(ngModel)]="newClient.name"
               required
               maxlength="100"
               #name="ngModel"
@@ -536,7 +539,7 @@
               class="form-control"
               id="cedula"
               name="cedula"
-              [(ngModel)]="client.cedula"
+              [(ngModel)]="newClient.cedula"
               required
               maxlength="15"
               #cedula="ngModel"
@@ -561,7 +564,7 @@
               class="form-control"
               id="phoneNumber"
               name="phoneNumber"
-              [(ngModel)]="client.phoneNumber"
+              [(ngModel)]="newClient.phoneNumber"
               required
               maxlength="15"
               #phoneNumber="ngModel"
@@ -588,7 +591,7 @@
               class="form-select"
               id="type"
               name="type"
-              [(ngModel)]="client.type"
+              [(ngModel)]="newClient.type"
               required
               #type="ngModel"
             >
@@ -612,7 +615,7 @@
               class="form-control"
               id="email"
               name="email"
-              [(ngModel)]="client.email"
+              [(ngModel)]="newClient.email"
               maxlength="100"
               email
               #email="ngModel"
@@ -637,7 +640,7 @@
               id="address"
               rows="2"
               name="address"
-              [(ngModel)]="client.address"
+              [(ngModel)]="newClient.address"
               maxlength="200"
               #address="ngModel"
             ></textarea>
@@ -657,7 +660,7 @@
               class="form-select"
               id="status"
               name="status"
-              [(ngModel)]="client.status"
+              [(ngModel)]="newClient.status"
               required
               #status="ngModel"
             >
@@ -682,8 +685,8 @@
         <button
           type="button"
           class="btn btn-primary"
-          [disabled]="clientForm.invalid"
-          (click)="saveClient(client)"
+          [disabled]="clientForm.invalid || guardandoCliente"
+          (click)="saveClient(newClient)"
         >
           Guardar
         </button>

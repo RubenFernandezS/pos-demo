@@ -5,6 +5,51 @@
     </div>
   </div>
 
+  <!-- Cajas abiertas: el administrador puede cerrar la de otro usuario -->
+  <div *ngIf="errorAbiertas" class="alert alert-danger">
+    {{ errorAbiertas }}
+  </div>
+  <div class="card mb-3" *ngIf="abiertas.length > 0">
+    <div class="card-body table-responsive">
+      <h5 class="card-title">Cajas abiertas</h5>
+      <table class="table mb-0 align-middle">
+        <thead>
+          <tr>
+            <th>Cajero</th>
+            <th>Hora Apertura</th>
+            <th>Tiquetes</th>
+            <th>Total</th>
+            <th>Monto en Caja</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let caja of abiertas">
+            <td>{{ caja.cajero || "—" }}</td>
+            <td>{{ caja.horaApertura | date : "dd/MM/yyyy HH:mm" }}</td>
+            <td>{{ caja.totalTiquetes }}</td>
+            <td>{{ caja.total | currency : "CRC" : "₡" }}</td>
+            <td>
+              {{
+                caja.montoEfectivo + caja.montoApertura
+                  | currency : "CRC" : "₡"
+              }}
+            </td>
+            <td class="text-end">
+              <button
+                class="btn btn-sm btn-warning"
+                [disabled]="cerrando"
+                (click)="cerrarAbierta(caja)"
+              >
+                Cerrar caja
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
   <!-- Controles de filtrado por fechas -->
   <div class="row mb-3">
     <div class="col-md-12">
@@ -25,7 +70,7 @@
               <input type="date" class="form-control" [(ngModel)]="fechaFin" />
             </div>
             <div class="col-md-4 d-flex mt-4">
-              <button class="btn btn-primary me-2" (click)="aplicarFiltro()">
+              <button class="btn btn-primary me-2" (click)="loadCierresCaja()">
                 <i class="bi bi-funnel"></i> Filtrar
               </button>
               <!--<button class="btn btn-secondary" (click)="limpiarFiltros()">
@@ -50,14 +95,14 @@
   </div>
 
   <div
-    *ngIf="!loading && cierresCajaFiltrados.length === 0"
+    *ngIf="!loading && cierres.items.length === 0"
     class="alert alert-info"
   >
     No hay cierres de caja disponibles para el período seleccionado.
   </div>
 
   <div
-    *ngIf="!loading && cierresCajaFiltrados.length > 0"
+    *ngIf="!loading && cierres.items.length > 0"
     class="table-responsive"
   >
     <table class="table table-striped table-hover">
@@ -77,9 +122,17 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let cierre of cierresCajaFiltrados.reverse()">
+        <tr *ngFor="let cierre of cierres.items">
           <td>{{ cierre.id }}</td>
-          <td>{{ cierre.cajero || "—" }}</td>
+          <td>
+            {{ cierre.cajero || "—" }}
+            <small
+              class="d-block text-muted"
+              *ngIf="cierre.cajeroCierre && cierre.cajeroCierre !== cierre.cajero"
+            >
+              Cerrada por {{ cierre.cajeroCierre }}
+            </small>
+          </td>
           <td>{{ cierre.horaApertura | date : "dd/MM/yyyy HH:mm" }}</td>
           <td>{{ cierre.horaCierre | date : "dd/MM/yyyy HH:mm" }}</td>
           <td>{{ cierre.total | currency : "CRC" : "₡" }}</td>
@@ -97,5 +150,9 @@
         </tr>
       </tbody>
     </table>
+    <app-paginador
+      [datos]="cierres"
+      (cambio)="loadCierresCaja($event)"
+    ></app-paginador>
   </div>
 </div>

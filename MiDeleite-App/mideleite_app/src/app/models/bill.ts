@@ -9,6 +9,7 @@ export interface Bill {
   montoSinpe: number;
   noReferenciaTarjeta: number;
   noReferenciaSinpe: number;
+  cliente?: string | null;
   cajero?: string | null;
   motivoAnulacion?: string | null;
 }

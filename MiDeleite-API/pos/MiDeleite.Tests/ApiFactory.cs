@@ -58,6 +58,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         Agregar("5", "plano", "user", 1, "texto plano!");
         Agregar("6", "vacio", "user", 1, "");
         db.Client.Add(new Client { Id = 1, Name = "Sin Cliente", Cedula = "0", PhoneNumber = "0", Type = "Fisico", Email = "", Address = "" });
+        db.Category.Add(new Category { Id = 1, Name = "Helados" });
         db.Product.AddRange(
             new Product { Id = 1, Name = "Cono", Description = "", Price = 500.10m, Cost = 400, Stock = 5, IdCategory = 1 },
             new Product { Id = 2, Name = "Pepsi", Description = "", Price = 1200, Cost = 1000, Stock = 5, IdCategory = 1 },

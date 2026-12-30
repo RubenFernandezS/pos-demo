@@ -14,6 +14,24 @@
     </div>
   </div>
 
+  <form class="row g-2 mb-3" (ngSubmit)="loadProducts(1)">
+    <div class="col-md-4">
+      <input
+        type="search"
+        class="form-control"
+        name="buscar"
+        aria-label="Buscar"
+        placeholder="Nombre o descripción"
+        [(ngModel)]="buscar"
+      />
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-primary">
+        <i class="bi bi-search"></i> Buscar
+      </button>
+    </div>
+  </form>
+
   <div *ngIf="error" class="alert alert-danger">
     {{ error }}
   </div>
@@ -25,11 +43,11 @@
     <p>Cargando productos...</p>
   </div>
 
-  <div *ngIf="!loading && products.length === 0" class="alert alert-info">
-    No hay productos disponibles.
+  <div *ngIf="!loading && products.items.length === 0" class="alert alert-info">
+    No se encontraron productos.
   </div>
 
-  <div *ngIf="!loading && products.length > 0" class="table-responsive">
+  <div *ngIf="!loading && products.items.length > 0" class="table-responsive">
     <table class="table table-striped table-hover">
       <thead class="table-dark">
         <tr>
@@ -45,14 +63,14 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let product of products">
+        <tr *ngFor="let product of products.items">
           <td>{{ product.id }}</td>
           <td>{{ product.name }}</td>
           <td>{{ product.description }}</td>
           <td>{{ product.price | currency : "CRC" : "₡" }}</td>
           <td>{{ product.cost | currency : "CRC" : "₡" }}</td>
           <td>{{ product.stock }}</td>
-          <td>{{ categorys[product.idCategory - 1].name }}</td>
+          <td>{{ getCategoryName(product.idCategory) }}</td>
           <td>
             <span
               class="badge"
@@ -80,6 +98,7 @@
         </tr>
       </tbody>
     </table>
+    <app-paginador [datos]="products" (cambio)="loadProducts($event)"></app-paginador>
   </div>
 </div>
 
@@ -104,6 +123,10 @@
       </div>
       <div class="modal-body">
         <form #productForm="ngForm">
+          <div *ngIf="error" class="alert alert-danger">
+            {{ error }}
+          </div>
+
           <input type="hidden" [(ngModel)]="currentProduct.id" name="id" />
 
           <div class="mb-3">
@@ -307,10 +330,10 @@
         <button
           type="button"
           class="btn btn-primary"
-          [disabled]="productForm.invalid"
+          [disabled]="productForm.invalid || guardando"
           (click)="saveProduct(currentProduct)"
         >
-          Guardar
+          {{ guardando ? "Guardando..." : "Guardar" }}
         </button>
       </div>
     </div>

@@ -1,106 +1,53 @@
 import { Injectable, NgZone } from '@angular/core';
-import { Router } from '@angular/router';
-import { Subject, fromEvent, merge, timer } from 'rxjs';
-import { debounceTime, tap } from 'rxjs/operators';
+import { Subscription, fromEvent, interval, merge } from 'rxjs';
+import { throttleTime } from 'rxjs/operators';
 import { AuthService } from './auth.service';
 import { environment } from 'src/environments/environment';
+
+// Lo que se considera actividad del usuario
+const EVENTOS = [
+  'mousedown',
+  'mousemove',
+  'keydown',
+  'scroll',
+  'touchstart',
+  'click',
+];
 
 @Injectable({
   providedIn: 'root',
 })
 export class InactivityService {
-  private inactivityTime = environment.inactivityTimeout;
-  private inactivityTimer$ = new Subject<void>();
-  private lastActivity: number = Date.now();
+  private vigilancia: Subscription | null = null;
+  private ultimaActividad: number = Date.now();
 
-  constructor(
-    private authService: AuthService,
-    private router: Router,
-    private ngZone: NgZone
-  ) {}
+  constructor(private authService: AuthService, private ngZone: NgZone) {}
 
   startWatching() {
-    // Eventos que consideramos como "actividad"
-    const events = [
-      'mousedown',
-      'mousemove',
-      'keypress',
-      'scroll',
-      'touchstart',
-      'click',
-    ];
+    this.stopWatching(); // Nunca más de una vigilancia a la vez
+    this.ultimaActividad = Date.now();
 
-    // Combinar todos los eventos en un solo observable
-    const activityEvents$ = merge(
-      ...events.map((event) => fromEvent(document, event))
-    );
-
-    // Ejecutar fuera de Angular zone para mejor performance
+    // Fuera de Angular para no refrescar la pantalla con cada movimiento
     this.ngZone.runOutsideAngular(() => {
-      // Detectar actividad del usuario
-      activityEvents$
-        .pipe(
-          debounceTime(1000), // Evitar demasiadas actualizaciones
-          tap(() => this.resetTimer())
-        )
-        .subscribe();
-
-      // Verificar inactividad cada minuto
-      this.checkInactivity();
+      this.vigilancia = merge(...EVENTOS.map((e) => fromEvent(document, e)))
+        .pipe(throttleTime(1000))
+        .subscribe(() => (this.ultimaActividad = Date.now()));
+      this.vigilancia.add(interval(60000).subscribe(() => this.revisar()));
     });
   }
 
-  private resetTimer() {
-    this.lastActivity = Date.now();
-    sessionStorage.setItem('lastActivity', this.lastActivity.toString());
-  }
-
-  private logout() {
-    this.authService.logout();
-    this.router.navigate(['/login']);
-    alert('Tu sesión ha expirado por inactividad');
-  }
-
   stopWatching() {
-    this.inactivityTimer$.next();
-    this.inactivityTimer$.complete();
-    sessionStorage.removeItem('lastActivity');
+    this.vigilancia?.unsubscribe();
+    this.vigilancia = null;
   }
 
-  private checkInactivity() {
-    setInterval(() => {
-      const now = Date.now();
-      const storedLastActivity = localStorage.getItem('lastActivity');
-      const lastActivityTime = storedLastActivity
-        ? parseInt(storedLastActivity)
-        : this.lastActivity;
-
-      const inactiveTime = now - lastActivityTime;
-      const warningTime = this.inactivityTime - 2 * 60 * 1000; // 2 min antes
-
-      // Advertencia 2 minutos antes
-      /* if (inactiveTime >= warningTime && inactiveTime < this.inactivityTime) {
-        this.ngZone.run(() => {
-          this.showWarning();
-        });
-      }*/
-
-      // Cerrar sesión
-      if (inactiveTime >= this.inactivityTime) {
-        this.ngZone.run(() => {
-          this.logout();
-        });
-      }
-    }, 60000);
-  }
-
-  private showWarning() {
-    // Puedes usar un modal o snackbar
-    const keepSession = confirm(
-      'Tu sesión expirará en 2 minutos. ¿Deseas continuar?'
-    );
-    if (keepSession) {
-      this.resetTimer();
+  private revisar() {
+    if (Date.now() - this.ultimaActividad < environment.inactivityTimeout) {
+      return;
     }
+    this.ngZone.run(() => {
+      this.authService.logout();
+      alert('Tu sesión ha expirado por inactividad');
+    });
   }
 }

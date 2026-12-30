@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MiDeleite.AccessData.Data.Repository.IRepository;
 using MiDeleite.Models;
+using mideleite_api.Servicios;
 
 namespace mideleite_api.Controllers
 {
@@ -9,10 +9,9 @@ namespace mideleite_api.Controllers
     [Route("api/[controller]")]
     [Authorize]
     [ApiController]
-    public class ConceptsController(IContenedorTrabajo contenedorTrabajo) : ControllerBase
+    public class ConceptsController(ConsultasService consultas) : ControllerBase
     {
         [HttpGet("conceptBill/{id:int}")]
-        public IEnumerable<Concept> GetConceptsBill(int id) =>
-            contenedorTrabajo.Concept.GetAll(c => c.IdBill == id);
+        public Task<List<Concept>> GetConceptsBill(int id) => consultas.Lineas(id);
     }
 }

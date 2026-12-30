@@ -72,7 +72,7 @@ public class VentasTests : IDisposable
         Assert.Equal(3, Stock(1));
         Assert.Equal(4, Stock(2));
         var listado = await c.GetFromJsonAsync<JsonElement>("/api/Bills");
-        Assert.Contains(listado.EnumerateArray(), b => b.GetProperty("cajero").GetString() == "cajero");
+        Assert.Contains(listado.GetProperty("items").EnumerateArray(), b => b.GetProperty("cajero").GetString() == "cajero");
     }
 
     [Fact]
@@ -175,7 +175,7 @@ public class VentasTests : IDisposable
 
         // Solo aparece el turno cerrado; el del cajero sigue abierto
         var cierres = await jefe.GetFromJsonAsync<JsonElement>("/api/CierreCaja");
-        Assert.Equal("jefe", Assert.Single(cierres.EnumerateArray()).GetProperty("cajero").GetString());
+        Assert.Equal("jefe", Assert.Single(cierres.GetProperty("items").EnumerateArray()).GetProperty("cajero").GetString());
         Assert.Equal(HttpStatusCode.NoContent, (await jefe.GetAsync("/api/CierreCaja/actual")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await cajero.GetAsync("/api/CierreCaja/actual")).StatusCode);
     }

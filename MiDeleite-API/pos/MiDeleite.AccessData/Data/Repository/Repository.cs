@@ -49,7 +49,7 @@ namespace MiDeleite.AccessData.Data.Repository
             return query.ToList();
         }
 
-        public T GetById(int id)
+        public T? GetById(int id)
         {
             return dbSet.Find(id);
         }
@@ -73,9 +73,12 @@ namespace MiDeleite.AccessData.Data.Repository
             return query.FirstOrDefault();
         }
 
-        public void Remove(int id)
+        public bool Remove(int id)
         {
-            T entityToRemove = dbSet.Find(id);
+            var entity = dbSet.Find(id);
+            if (entity == null) return false;
+            dbSet.Remove(entity);
+            return true;
         }
 
         public void Remove(T entity)

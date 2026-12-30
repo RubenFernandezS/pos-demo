@@ -10,4 +10,5 @@ export interface CierreCaja {
   montoApertura: number;
   version: number;
   cajero?: string | null;
+  cajeroCierre?: string | null; // Quien la cerró
 }

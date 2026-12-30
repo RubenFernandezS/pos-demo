@@ -88,6 +88,8 @@ namespace MiDeleite.AccessData.Migrations
                     b.HasIndex("ClaveVenta")
                         .IsUnique();
 
+                    b.HasIndex("Date");
+
                     b.HasIndex("IdCaja");
 
                     b.HasIndex("IdClient")
@@ -137,6 +139,10 @@ namespace MiDeleite.AccessData.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("varchar(10)");
 
+                    b.Property<string>("IdUserCierre")
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
                     b.Property<decimal>("MontoApertura")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -168,6 +174,8 @@ namespace MiDeleite.AccessData.Migrations
 
                     b.HasIndex("AbiertaPor")
                         .IsUnique();
+
+                    b.HasIndex("HoraCierre");
 
                     b.HasIndex("IdUser");
 

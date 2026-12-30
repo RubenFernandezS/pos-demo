@@ -14,6 +14,14 @@ namespace mideleite_api.Servicios
             return caja;
         }
 
+        public async Task<List<CierresCaja>> Abiertas()
+        {
+            var cajas = await db.CierresCaja.AsNoTracking().Where(c => c.AbiertaPor != null)
+                .OrderBy(c => c.HoraApertura).ToListAsync();
+            foreach (var caja in cajas) await Totalizar(caja);
+            return cajas;
+        }
+
         public async Task<CierresCaja> Abrir(decimal montoApertura, string idUser)
         {
             if (montoApertura < 0)
@@ -48,11 +56,26 @@ namespace mideleite_api.Servicios
         {
             var caja = await db.CierresCaja.FirstOrDefaultAsync(c => c.AbiertaPor == idUser)
                 ?? throw ReglaNegocioException.Conflicto("No tiene una caja abierta.");
+            return await Cerrar(caja, version, idUser);
+        }
+
+        public async Task<CierresCaja> CerrarOtra(int id, int version, string idAdmin)
+        {
+            var caja = await db.CierresCaja.FirstOrDefaultAsync(c => c.Id == id)
+                ?? throw ReglaNegocioException.NoExiste("La caja no existe.");
+            if (caja.HoraCierre != null)
+                throw ReglaNegocioException.Conflicto("La caja ya está cerrada.");
+            return await Cerrar(caja, version, idAdmin);
+        }
+
+        private async Task<CierresCaja> Cerrar(CierresCaja caja, int version, string idUserCierre)
+        {
             if (caja.Version != version) throw Cambio();
 
             await Totalizar(caja);
             caja.HoraCierre = DateTimeOffset.UtcNow;
             caja.AbiertaPor = null;
+            caja.IdUserCierre = idUserCierre;
             caja.Version++;
             try
             {

@@ -3,7 +3,8 @@ export interface Concept {
     idBill: number;
     quantity: number;
     price: number;
-    subtotal: number;
+    subTotal: number;
     idProduct: number;
     status: number;
+    producto?: string | null;
 }

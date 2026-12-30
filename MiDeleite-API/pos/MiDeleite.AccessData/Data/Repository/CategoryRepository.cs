@@ -16,13 +16,5 @@ namespace MiDeleite.AccessData.Data.Repository
         {
             _context = context;
         }
-
-        public void Update(Category category)
-        {
-            var obj = _context.Category.FirstOrDefault(c => c.Id == category.Id);
-            obj.Name = category.Name;
-            
-            _context.SaveChanges();
-        }
     }
 }

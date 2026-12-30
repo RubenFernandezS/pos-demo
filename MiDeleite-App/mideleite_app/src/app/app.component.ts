@@ -17,12 +17,7 @@ export class AppComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit() {
-    // Solo iniciar el monitoreo si hay un usuario autenticado
-    if (this.authService.isAuthenticated) {
-      this.inactivityService.startWatching();
-    }
-
-    // Observar cambios en la autenticación
+    // Vigilar la inactividad solo mientras haya sesión (emite también al iniciar)
     this.authService.user$.subscribe((user) => {
       if (user) {
         this.inactivityService.startWatching();

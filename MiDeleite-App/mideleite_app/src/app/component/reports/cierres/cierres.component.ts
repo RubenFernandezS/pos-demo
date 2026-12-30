@@ -1,8 +1,11 @@
-// cierres.component.ts
 import { Component, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { CierreCaja } from 'src/app/models/cierreCaja';
+import { paginaVacia } from 'src/app/models/pagina';
+import { AuthService } from 'src/app/services/auth.service';
 import { CierrecajaService } from 'src/app/services/cierrecaja.service';
-import { diaCR, enRangoCR } from 'src/app/utils/fecha';
+import { diaCR } from 'src/app/utils/fecha';
+import { mensajeError } from 'src/app/utils/http';
 
 @Component({
   selector: 'app-cierres',
@@ -10,20 +13,28 @@ import { diaCR, enRangoCR } from 'src/app/utils/fecha';
   styleUrls: ['./cierres.component.css'],
 })
 export class CierresComponent implements OnInit {
-  cierresCaja: CierreCaja[] = [];
-  cierresCajaFiltrados: CierreCaja[] = [];
+  cierres = paginaVacia<CierreCaja>();
+  abiertas: CierreCaja[] = []; // Solo las ve el administrador
+  isAdmin: boolean = this.authService.userData?.role === 'admin';
   loading: boolean = false;
+  cerrando: boolean = false;
   error: string | null = null;
+  errorAbiertas: string | null = null;
+  private carga?: Subscription;
 
   // Filtros de fecha
   fechaInicio: string = '';
   fechaFin: string = '';
 
-  constructor(private cierreCajaService: CierrecajaService) {}
+  constructor(
+    private cierreCajaService: CierrecajaService,
+    private authService: AuthService
+  ) {}
 
   ngOnInit(): void {
     this.inicializarFiltroUltimoMes();
     this.loadCierresCaja();
+    this.loadAbiertas();
   }
 
   // Inicializar filtro para mostrar solo el último mes por defecto
@@ -31,40 +42,58 @@ export class CierresComponent implements OnInit {
     // Desde el primer día del mes anterior hasta hoy
     this.fechaFin = diaCR();
     const [anio, mes] = this.fechaFin.split('-').map(Number);
-    this.fechaInicio = diaCR(new Date(anio, mes - 2, 1, 12));
+    this.fechaInicio = diaCR(new Date(Date.UTC(anio, mes - 2, 1, 18)));
   }
 
-  // Aplicar filtro cuando cambian las fechas
-  aplicarFiltro(): void {
-    if (!this.fechaInicio || !this.fechaFin) {
-      this.cierresCajaFiltrados = [...this.cierresCaja];
-      return;
-    }
-
-    this.cierresCajaFiltrados = this.cierresCaja.filter((cierre) =>
-      enRangoCR(cierre.horaCierre!, this.fechaInicio, this.fechaFin)
-    );
-  }
-
-  // Limpiar filtros y volver al último mes
-  limpiarFiltros(): void {
-    this.inicializarFiltroUltimoMes();
-    this.aplicarFiltro();
-  }
-
-  loadCierresCaja(): void {
+  loadCierresCaja(pagina: number = 1): void {
+    this.carga?.unsubscribe();
     this.loading = true;
     this.error = null;
 
-    this.cierreCajaService.get().subscribe({
-      next: (data) => {
-        this.cierresCaja = data;
-        this.aplicarFiltro(); // Aplicar filtro después de cargar los datos
-        this.loading = false;
+    this.carga = this.cierreCajaService
+      .get(this.fechaInicio, this.fechaFin, pagina)
+      .subscribe({
+        next: (data) => {
+          this.cierres = data;
+          this.loading = false;
+        },
+        error: (err) => {
+          this.error = mensajeError(err, 'Error al cargar los cierres de caja');
+          this.loading = false;
+        },
+      });
+  }
+
+  loadAbiertas(): void {
+    if (!this.isAdmin) return;
+    this.cierreCajaService.abiertas().subscribe({
+      next: (data) => (this.abiertas = data),
+      error: (err) => {
+        this.errorAbiertas = mensajeError(err, 'Error al cargar las cajas abiertas');
+      },
+    });
+  }
+
+  cerrarAbierta(caja: CierreCaja): void {
+    const efectivo = (caja.montoEfectivo + caja.montoApertura).toFixed(2);
+    const confirmado = confirm(
+      `¿Cerrar la caja de ${caja.cajero || 'otro usuario'}?\n` +
+        `Tiquetes: ${caja.totalTiquetes}. Efectivo esperado: ₡${efectivo}`
+    );
+    if (!confirmado || this.cerrando) return;
+
+    this.cerrando = true;
+    this.errorAbiertas = null;
+    this.cierreCajaService.cerrarOtra(caja.id, caja.version).subscribe({
+      next: () => {
+        this.cerrando = false;
+        this.loadAbiertas();
+        this.loadCierresCaja();
       },
       error: (err) => {
-        this.error = 'Error al cargar los cierres de caja: ' + err.message;
-        this.loading = false;
+        this.cerrando = false;
+        this.errorAbiertas = mensajeError(err, 'Error al cerrar la caja');
+        this.loadAbiertas(); // Con los totales actualizados
       },
     });
   }

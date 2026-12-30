@@ -1,52 +1,44 @@
-﻿using Microsoft.AspNetCore.Authorization;
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration.Json;
 using MiDeleite.AccessData.Data.Repository.IRepository;
 using MiDeleite.Models;
+using MiDeleite.Models.DTOs;
 using mideleite_api.Custom;
+using mideleite_api.Servicios;
 
 namespace mideleite_api.Controllers
 {
     [Route("api/[controller]")]
     [Authorize]
     [ApiController]
-    public class CategoryController : ControllerBase
+    public class CategoryController(IContenedorTrabajo contenedorTrabajo) : ControllerBase
     {
-        private readonly IContenedorTrabajo _contenedorTrabajo;
-        public CategoryController(IContenedorTrabajo contenedorTrabajo) 
-        { 
-            _contenedorTrabajo = contenedorTrabajo;
-        }
-        // GET: api/<CategoryController>
         [HttpGet]
-        public IEnumerable<Category> Get()
-        {
-            return _contenedorTrabajo.Category.GetAll().ToList();
-        }
+        public IEnumerable<Category> Get() => contenedorTrabajo.Category.GetAll();
 
         [HttpPost]
         [Authorize(Roles = Roles.Admin)]
-        public void Post([FromBody] Category category)
+        public Category Post(CategoriaSaveDTO dto)
         {
-            _contenedorTrabajo.Category.Add(category);
-            _contenedorTrabajo.Save();
+            var categoria = new Category { Name = dto.Name! };
+            contenedorTrabajo.Category.Add(categoria);
+            contenedorTrabajo.Save();
+            return categoria;
         }
 
-        [HttpPut("{id}")]
+        [HttpPut("{id:int}")]
         [Authorize(Roles = Roles.Admin)]
-        public void Put(int id, [FromBody] Category category)
+        public Category Put(int id, CategoriaSaveDTO dto)
         {
-            _contenedorTrabajo.Category.Update(category);
-            _contenedorTrabajo.Save();
+            var categoria = contenedorTrabajo.Category.GetById(id)
+                ?? throw ReglaNegocioException.NoExiste("La categoría no existe.");
+            categoria.Name = dto.Name!;
+            contenedorTrabajo.Save();
+            return categoria;
         }
 
-        [HttpDelete("{id}")]
+        [HttpDelete("{id:int}")]
         [Authorize(Roles = Roles.Admin)]
-        public void Delete(int id)
-        {
-            _contenedorTrabajo.Category.Remove(id);
-            _contenedorTrabajo.Save();
-        }
+        public void Delete(int id) => contenedorTrabajo.Category.Eliminar(id, contenedorTrabajo, "La categoría");
     }
 }

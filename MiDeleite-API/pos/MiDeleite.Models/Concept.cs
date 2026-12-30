@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations.Schema;
 
 namespace MiDeleite.Models
 {
@@ -16,5 +16,8 @@ namespace MiDeleite.Models
         public int IdProduct { get; set; } //Llave foránea a la tabla product
 
         public int Status { get; set; } = 1; //1 = activo 0 = inactivo
+
+        [NotMapped]
+        public string? Producto { get; set; } // Nombre, solo para mostrar
     }
 }

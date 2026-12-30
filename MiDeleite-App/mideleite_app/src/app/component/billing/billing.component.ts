@@ -1,19 +1,16 @@
 import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
+import { Observable, Subscription } from 'rxjs';
 import { Bill } from '../../models/bill';
-import { Client } from '../../models/client';
-import { Product } from '../../models/product';
 import { Concept } from '../../models/concept';
+import { paginaVacia } from '../../models/pagina';
 import { BillService } from '../../services/bill.service';
-import { ClientService } from '../../services/client.service';
 import { ConceptService } from '../../services/concept.service';
-import { ProductService } from '../../services/product.service';
 import { Response } from 'src/app/models/response';
-import { Observable } from 'rxjs';
-import * as XLSX from 'xlsx'; // Importar xlsx
-import * as FileSaver from 'file-saver';
-import { UserLogin } from 'src/app/models/userLogin';
 import { AuthService } from 'src/app/services/auth.service';
-import { diaCR, enRangoCR, haceUnMesCR } from 'src/app/utils/fecha';
+import { exportarFacturas } from 'src/app/utils/excel';
+import { diaCR, haceUnMesCR } from 'src/app/utils/fecha';
+import { escaparHtml } from 'src/app/utils/html';
+import { mensajeError } from 'src/app/utils/http';
 
 declare var bootstrap: any;
 
@@ -23,9 +20,7 @@ declare var bootstrap: any;
   styleUrls: ['./billing.component.css'],
 })
 export class BillingComponent implements OnInit {
-  bills: Bill[] = [];
-  filteredBills: Bill[] = [];
-  clients: Client[] = [];
+  bills = paginaVacia<Bill>();
   loading: boolean = false;
   error: string | null = null;
   userrole: string = '';
@@ -33,6 +28,9 @@ export class BillingComponent implements OnInit {
   // Filtros de fecha
   startDate: string = '';
   endDate: string = '';
+  // Período que muestra la lista; cambia al pulsar Filtrar
+  private filtro = { desde: '', hasta: '' };
+  private carga?: Subscription;
 
   // Factura actual para ver detalles o reimprimir
   currentBill: Bill = this.resetBill();
@@ -40,18 +38,13 @@ export class BillingComponent implements OnInit {
   // Conceptos de la factura actual
   currentConcepts: Concept[] = [];
 
-  // Productos disponibles
-  products: Product[] = [];
-
   // Referencias a los modales
   viewModal: any;
   @ViewChild('viewBillModal') viewBillModal!: ElementRef;
 
   constructor(
     private billService: BillService,
-    private clientService: ClientService,
     private conceptService: ConceptService,
-    private productService: ProductService,
     private authService: AuthService
   ) {
     //this.userrole = authService.userData.role;
@@ -59,10 +52,9 @@ export class BillingComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.loadClients();
-    this.loadProducts();
-    this.initDateFilters();
-    this.loadBills();
+    this.startDate = haceUnMesCR();
+    this.endDate = diaCR();
+    this.applyDateFilters();
   }
 
   ngAfterViewInit() {
@@ -70,61 +62,35 @@ export class BillingComponent implements OnInit {
     this.viewModal = new bootstrap.Modal(this.viewBillModal.nativeElement);
   }
 
-  // Inicializar los filtros de fecha para mostrar el último mes por defecto
-  initDateFilters(): void {
-    this.startDate = haceUnMesCR();
-    this.endDate = diaCR();
-
-    this.applyDateFilters();
+  applyDateFilters(): void {
+    this.filtro = { desde: this.startDate, hasta: this.endDate };
+    this.loadBills(1);
   }
 
-  loadBills(): void {
+  loadBills(pagina: number = this.bills.pagina): void {
+    this.carga?.unsubscribe();
     this.loading = true;
     this.error = null;
 
-    this.billService.get().subscribe({
+    const { desde, hasta } = this.filtro;
+    this.carga = this.billService.get(desde, hasta, pagina).subscribe({
       next: (data) => {
         this.bills = data;
-        this.applyDateFilters(); // Filtrar las facturas por fecha
         this.loading = false;
       },
       error: (err) => {
-        this.error = 'Error al cargar las facturas: ' + err.message;
+        this.error = mensajeError(err, 'Error al cargar las facturas');
         this.loading = false;
       },
     });
   }
 
-  loadClients(): void {
-    this.clientService.get().subscribe({
-      next: (data) => {
-        this.clients = data;
-      },
-      error: (err) => {
-        this.error = 'Error al cargar los clientes: ' + err.message;
-      },
-    });
+  getClientName(bill: Bill): string {
+    return bill.cliente || `Cliente ${bill.idClient}`;
   }
 
-  loadProducts(): void {
-    this.productService.get().subscribe({
-      next: (data) => {
-        this.products = data;
-      },
-      error: (err) => {
-        this.error = 'Error al cargar los productos: ' + err.message;
-      },
-    });
-  }
-
-  getClientName(idClient: number): string {
-    const client = this.clients.find((c) => c.id === idClient);
-    return client ? client.name : 'Cliente no encontrado';
-  }
-
-  getProductName(idProduct: number): string {
-    const product = this.products.find((p) => p.id === idProduct);
-    return product ? product.name : 'Producto no encontrado';
+  getProductName(concept: Concept): string {
+    return concept.producto || `Producto #${concept.idProduct}`;
   }
 
   resetBill(): Bill {
@@ -142,77 +108,34 @@ export class BillingComponent implements OnInit {
     };
   }
 
-  // Método para aplicar los filtros de fecha
-  applyDateFilters(): void {
-    if (!this.startDate || !this.endDate) {
-      this.filteredBills = [...this.bills];
-      return;
-    }
-
-    this.filteredBills = this.bills.filter((bill) =>
-      enRangoCR(bill.date, this.startDate, this.endDate)
-    );
-  }
-
   // Método para abrir el modal de vista detallada
   openViewModal(bill: Bill): void {
-    this.currentBill = { ...bill }; // Clonar para evitar referencias directas
-    this.loading = true; // Mostrar indicador de carga
-
-    // Primero cargar los conceptos y luego abrir el modal
-    this.conceptService.getConceptsBill(bill.id).subscribe({
-      next: (data) => {
-        // Asegurarse de que cada concepto tenga un subtotal calculado
-        this.currentConcepts = data.map((concept) => {
-          // Si no existe la propiedad subtotal o es cero, calcularla
-          if (!concept.subtotal) {
-            concept.subtotal = concept.quantity * concept.price;
-          }
-          return concept;
-        });
-
-        this.loading = false;
-        // Abrir el modal una vez que los datos se hayan cargado
-        setTimeout(() => {
-          this.viewModal.show();
-        }, 100);
-      },
-      error: (err) => {
-        this.error =
-          'Error al cargar los conceptos de la factura: ' + err.message;
-        this.loading = false;
-        // Abrir el modal aunque haya error, para mostrar al menos los datos básicos
-        this.viewModal.show();
-      },
+    this.loadConcepts(bill, () => {
+      this.currentBill = { ...bill }; // Clonar para evitar referencias directas
+      this.viewModal.show();
     });
   }
 
   // Método para reimprimir una factura
   reprintBill(bill: Bill): void {
-    // Si aún no se han cargado los conceptos, cargarlos primero
-    if (this.currentConcepts.length === 0 || this.currentBill.id !== bill.id) {
-      this.conceptService.getConceptsBill(bill.id).subscribe({
-        next: (concepts) => {
-          // Asegurarse de que cada concepto tenga un subtotal calculado
-          this.currentConcepts = concepts.map((concept) => {
-            // Si no existe la propiedad subtotal o es cero, calcularla
-            if (!concept.subtotal) {
-              concept.subtotal = concept.quantity * concept.price;
-            }
-            return concept;
-          });
-          this.printTicket(bill);
-        },
-        error: (err) => {
-          this.error =
-            'Error al cargar los conceptos de la factura: ' + err.message;
-          // Imprimir sin conceptos si falla la carga
-          this.printTicket(bill);
-        },
-      });
-    } else {
-      this.printTicket(bill);
-    }
+    this.loadConcepts(bill, () => this.printTicket(bill));
+  }
+
+  // Siempre se piden las líneas de esa factura, para no mostrar las de otra
+  private loadConcepts(bill: Bill, listo: () => void): void {
+    this.error = null;
+    this.conceptService.getConceptsBill(bill.id).subscribe({
+      next: (concepts) => {
+        this.currentConcepts = concepts;
+        listo();
+      },
+      error: (err) => {
+        this.error = mensajeError(
+          err,
+          `Error al cargar los productos de la factura #${bill.id}`
+        );
+      },
+    });
   }
 
   // Método para imprimir el ticket
@@ -358,14 +281,13 @@ export class BillingComponent implements OnInit {
     // Agregar los productos si tenemos conceptos disponibles
     if (this.currentConcepts && this.currentConcepts.length > 0) {
       this.currentConcepts.forEach((concept) => {
-        const productName = this.getProductName(concept.idProduct);
-        const subtotal = concept.subtotal || concept.quantity * concept.price;
+        const productName = escaparHtml(this.getProductName(concept));
         ticketHTML += `
           <tr>
             <td>${concept.quantity}</td>
             <td>${productName}</td>
             <td>₡${concept.price.toFixed(2)}</td>
-            <td>₡${subtotal.toFixed(2)}</td>
+            <td>₡${concept.subTotal.toFixed(2)}</td>
           </tr>
         `;
       });
@@ -416,9 +338,8 @@ export class BillingComponent implements OnInit {
     `;
 
     // Mostrar información del cliente
-    const clientName = this.getClientName(bill.idClient);
-    if (clientName !== 'Cliente no encontrado') {
-      ticketHTML += `<div>Nombre: ${clientName}</div>`;
+    if (bill.cliente) {
+      ticketHTML += `<div>Nombre: ${escaparHtml(bill.cliente)}</div>`;
     } else {
       ticketHTML += `<div>Cliente: Consumidor Final</div>`;
     }
@@ -463,52 +384,21 @@ export class BillingComponent implements OnInit {
       },
       error: (err) => {
         this.loading = false;
-        this.error =
-          err.error?.message ||
-          'Error al cambiar el estado de la factura: ' + err.message;
+        this.error = mensajeError(
+          err,
+          'Error al cambiar el estado de la factura'
+        );
       },
     });
   }
 
   exportToExcel(): void {
-    // Preparar los datos para exportar
-    const dataToExport = this.filteredBills.map((bill) => ({
-      ID: bill.id,
-      Cliente: this.getClientName(bill.idClient),
-      Fecha: new Date(bill.date).toLocaleDateString('es-CR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-      }),
-      Total: bill.total,
-      Efectivo: bill.montoEfectivo,
-      Tarjeta: bill.montoTarjeta,
-      SINPE: bill.montoSinpe,
-      Estado: bill.status === 1 ? 'Activa' : 'Anulada',
-      Cajero: bill.cajero || '',
-      'Motivo de anulación': bill.motivoAnulacion || '',
-    }));
-
-    // Crear una hoja de trabajo
-    const worksheet: XLSX.WorkSheet = XLSX.utils.json_to_sheet(dataToExport);
-
-    // Crear un libro de trabajo
-    const workbook: XLSX.WorkBook = {
-      Sheets: { Facturas: worksheet },
-      SheetNames: ['Facturas'],
-    };
-
-    // Generar el archivo Excel
-    const excelBuffer: any = XLSX.write(workbook, {
-      bookType: 'xlsx',
-      type: 'array',
+    const { desde, hasta } = this.filtro;
+    this.billService.exportar(desde, hasta).subscribe({
+      next: (bills) => exportarFacturas(bills, desde, hasta),
+      error: (err) => {
+        this.error = mensajeError(err, 'Error al exportar las facturas');
+      },
     });
-
-    // Guardar el archivo
-    const fileName = `Facturas_${this.startDate}_al_${this.endDate}.xlsx`;
-    const fileType =
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-    const blob = new Blob([excelBuffer], { type: fileType });
-    FileSaver.saveAs(blob, fileName);
   }
 }

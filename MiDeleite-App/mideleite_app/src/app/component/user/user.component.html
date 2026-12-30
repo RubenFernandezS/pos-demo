@@ -38,7 +38,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let user of users.reverse()">
+        <tr *ngFor="let user of users">
           <td>{{ user.id }}</td>
           <td>{{ user.name }}</td>
           <td>{{ user.userName }}</td>
@@ -253,10 +253,10 @@
         <button
           type="button"
           class="btn btn-primary"
-          [disabled]="userForm.invalid"
+          [disabled]="userForm.invalid || guardando"
           (click)="saveUser(currentUser)"
         >
-          Guardar
+          {{ guardando ? "Guardando..." : "Guardar" }}
         </button>
       </div>
     </div>

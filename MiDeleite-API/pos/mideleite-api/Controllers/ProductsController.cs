@@ -1,105 +1,51 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiDeleite.AccessData.Data.Repository.IRepository;
 using MiDeleite.Models;
+using MiDeleite.Models.DTOs;
 using mideleite_api.Custom;
-
-// For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+using mideleite_api.Servicios;
 
 namespace mideleite_api.Controllers
 {
     [Route("api/[controller]")]
     [Authorize]
     [ApiController]
-    public class ProductsController : ControllerBase
+    public class ProductsController(
+        IContenedorTrabajo contenedorTrabajo, ProductosService productos, ConsultasService consultas) : ControllerBase
     {
-        private readonly IContenedorTrabajo _contenedorTrabajo;
-        public ProductsController(IContenedorTrabajo contenedorTrabajo)
-        {
-            _contenedorTrabajo = contenedorTrabajo;
-        }
-
-        // GET: api/<ProductsController>
+        /// <summary>Todos, para el punto de venta.</summary>
         [HttpGet]
-        public IEnumerable<Product> Get()
-        {
-            return _contenedorTrabajo.Product.GetAll().ToList();
-        }
+        public IEnumerable<Product> Get() => contenedorTrabajo.Product.GetAll();
 
-        // GET api/<ProductsController>/5
-        [HttpGet("{id}")]
-        public Product Get(int id)
-        {
-            return _contenedorTrabajo.Product.GetById(id);
-        }
+        [HttpGet("listado")]
+        public Task<PaginaDTO<Product>> Listado(string? buscar, int pagina = 1, int tamano = 25) =>
+            consultas.Productos(buscar, pagina, tamano);
 
-        // POST api/<ProductsController>
+        [HttpGet("{id:int}")]
+        public Product Get(int id) =>
+            contenedorTrabajo.Product.GetById(id) ?? throw ReglaNegocioException.NoExiste("El producto no existe.");
+
         [HttpPost]
         [Authorize(Roles = Roles.Admin)]
-        public Response<Product>  Post([FromBody] Product product)
-        {
-            try
-            {
-                _contenedorTrabajo.Product.Add(product);
-                _contenedorTrabajo.Save();
-                var lst = _contenedorTrabajo.Product.GetAll();
-                var p = lst.LastOrDefault();
-                return new Response<Product>(true, "Producto agregado con éxito. ", p);
-            } catch (Exception ex)
-            {
-                Console.WriteLine(ex);
-                return new Response<Product>( false, "Error al agregar el producto: " + ex.Message, null);
-            }
-        }
+        public async Task<Response<Product>> Post(ProductoSaveDTO dto) =>
+            new(true, "Producto agregado con éxito.", await productos.Crear(dto));
 
-        // PUT api/<ProductsController>/5
-        [HttpPut("{id}")]
+        [HttpPut("{id:int}")]
         [Authorize(Roles = Roles.Admin)]
-        public Response<Product> Put( [FromBody] Product product)
-        {
-            try
-            {
-                _contenedorTrabajo.Product.Update(product);
-                _contenedorTrabajo.Save();
-
-                var p = _contenedorTrabajo.Product.GetById(product.Id);
-                return new Response<Product>(true, "Producto agregado con éxito. ", p);
-            }
-            catch (Exception ex)
-            {
-                return new Response<Product>(false, "Error al editar el producto: " + ex.Message, null);
-            }        
-        }
+        public async Task<Response<Product>> Put(int id, ProductoSaveDTO dto) =>
+            new(true, "Producto editado con éxito.", await productos.Editar(id, dto));
 
         [HttpPut("anular")]
         [Authorize(Roles = Roles.Admin)]
-        public Response<Product> ChangeStatus(Product product)
+        public async Task<Response<Product>> ChangeStatus(CambiarEstadoDTO dto)
         {
-            var msj = "";
-            try
-            {
-                msj = product.Status == 1 ? "Anulado" : "Habilitado";
-
-                product.Status = product.Status == 1 ? 0 : 1;
-
-                _contenedorTrabajo.Product.ChangeStatus(product);
-                _contenedorTrabajo.Save();
-            }
-            catch (Exception ex)
-            {
-                return new Response<Product>(false, "Error al anular el producto: " + ex.Message, product);
-            }
-            return new Response<Product>(true, "Producto " + msj + " con Éxito", product);
+            var producto = await productos.CambiarEstado(dto);
+            return new(true, $"Producto {(producto.Status == 1 ? "habilitado" : "anulado")} con éxito", producto);
         }
 
-        // DELETE api/<ProductsController>/5
-        [HttpDelete("{id}")]
+        [HttpDelete("{id:int}")]
         [Authorize(Roles = Roles.Admin)]
-        public void Delete(int id)
-        {
-            _contenedorTrabajo.Product.Remove(id);
-            _contenedorTrabajo.Save();
-        }
+        public void Delete(int id) => contenedorTrabajo.Product.Eliminar(id, contenedorTrabajo, "El producto");
     }
 }

@@ -14,14 +14,7 @@ export function diaCR(fecha: Date | string = new Date()): string {
 export function haceUnMesCR(): string {
   const [anio, mes, dia] = diaCR().split('-').map(Number);
   const ultimoDia = new Date(anio, mes - 1, 0).getDate();
-  return diaCR(new Date(anio, mes - 2, Math.min(dia, ultimoDia), 12));
-}
-
-export function enRangoCR(
-  fecha: Date | string,
-  desde: string,
-  hasta: string
-): boolean {
-  const dia = diaCR(fecha);
-  return dia >= desde && dia <= hasta;
+  return diaCR(
+    new Date(Date.UTC(anio, mes - 2, Math.min(dia, ultimoDia), 18)) // mediodía en Costa Rica
+  );
 }

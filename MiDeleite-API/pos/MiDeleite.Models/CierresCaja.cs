@@ -22,10 +22,15 @@ namespace MiDeleite.Models
         [JsonIgnore]
         public string? AbiertaPor { get; set; }
 
+        public string? IdUserCierre { get; set; } // Quién la cerró; vacío en cierres antiguos
+
         // Cambia con cada venta, anulación y cierre: evita cerrar con totales viejos
         public int Version { get; set; }
 
         [NotMapped]
         public string? Cajero { get; set; } // Nombre, solo para mostrar
+
+        [NotMapped]
+        public string? CajeroCierre { get; set; } // Nombre de quien la cerró
     }
 }

@@ -18,6 +18,8 @@ import { ReportBillComponent } from './component/reports/report-bill/report-bill
 import { LoginComponent } from './component/login/login.component';
 import { JwtInterceptor } from './security/jwt.interceptor';
 import { UserComponent } from './component/user/user.component';
+import { PaginadorComponent } from './component/paginador/paginador.component';
+
 @NgModule({
   declarations: [
     AppComponent,
@@ -32,6 +34,7 @@ import { UserComponent } from './component/user/user.component';
     ReportBillComponent,
     LoginComponent,
     UserComponent,
+    PaginadorComponent,
   ],
   imports: [
     BrowserModule,

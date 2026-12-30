@@ -35,6 +35,9 @@ namespace MiDeleite.Models
         public List<Concept> Concepts { get; set; } = [];
 
         [NotMapped]
+        public string? Cliente { get; set; } // Nombre, solo para mostrar
+
+        [NotMapped]
         public string? Cajero { get; set; } // Nombre, solo para mostrar
     }
 }

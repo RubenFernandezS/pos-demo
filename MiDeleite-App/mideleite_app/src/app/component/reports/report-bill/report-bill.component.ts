@@ -1,24 +1,13 @@
 import { Component, OnInit } from '@angular/core';
+import { Subscription, forkJoin } from 'rxjs';
 import { Bill } from 'src/app/models/bill';
-import { Product } from 'src/app/models/product';
+import { paginaVacia } from 'src/app/models/pagina';
+import { reporteVacio } from 'src/app/models/reporteVentas';
 import { BillService } from 'src/app/services/bill.service';
-import { ClientService } from 'src/app/services/client.service';
-import { ProductService } from 'src/app/services/product.service';
-import { ConceptService } from 'src/app/services/concept.service';
-import { forkJoin, of } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
-import { diaCR, enRangoCR, haceUnMesCR } from 'src/app/utils/fecha';
-import * as XLSX from 'xlsx'; // Importar xlsx
-import * as FileSaver from 'file-saver';
-
-interface BillWithClientName extends Bill {
-  clientName?: string;
-}
-
-interface ProductSale {
-  name: string;
-  quantity: number;
-}
+import { ReportesService } from 'src/app/services/reportes.service';
+import { exportarFacturas } from 'src/app/utils/excel';
+import { diaCR, haceUnMesCR } from 'src/app/utils/fecha';
+import { mensajeError } from 'src/app/utils/http';
 
 @Component({
   selector: 'app-report-bill',
@@ -26,210 +15,54 @@ interface ProductSale {
   styleUrls: ['./report-bill.component.css'],
 })
 export class ReportBillComponent implements OnInit {
-  bills: Bill[] = [];
-  filteredBills: BillWithClientName[] = [];
-  products: Product[] = [];
+  bills = paginaVacia<Bill>();
+  reporte = reporteVacio();
   error: string | null = null;
   startDate: string = haceUnMesCR();
   endDate: string = diaCR();
-
   loading: boolean = false;
-
-  // Sales totals
-  totalSales: number = 0;
-  totalCash: number = 0;
-  totalCard: number = 0;
-  totalSinpe: number = 0;
-
-  // Product sales
-  productSales: ProductSale[] = [];
+  private carga?: Subscription;
 
   constructor(
     private billService: BillService,
-    private productService: ProductService,
-    private conceptService: ConceptService,
-    private clientService: ClientService
+    private reportesService: ReportesService
   ) {}
 
   ngOnInit(): void {
-    this.loadProducts();
-    //this.applyDateFilters();
-    this.loadBills();
+    this.load();
   }
 
-  exportToExcel(): void {
-    // Preparar los datos para exportar
-    const dataToExport = this.filteredBills.map((bill) => ({
-      ID: bill.id,
-      Cliente: bill.clientName,
-      Fecha: new Date(bill.date).toLocaleDateString('es-CR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-      }),
-      Total: bill.total,
-      Efectivo: bill.montoEfectivo,
-      Tarjeta: bill.montoTarjeta,
-      SINPE: bill.montoSinpe,
-      Estado: bill.status === 1 ? 'Activa' : 'Anulada',
-    }));
-
-    // Crear una hoja de trabajo
-    const worksheet: XLSX.WorkSheet = XLSX.utils.json_to_sheet(dataToExport);
-
-    // Crear un libro de trabajo
-    const workbook: XLSX.WorkBook = {
-      Sheets: { Facturas: worksheet },
-      SheetNames: ['Facturas'],
-    };
-
-    // Generar el archivo Excel
-    const excelBuffer: any = XLSX.write(workbook, {
-      bookType: 'xlsx',
-      type: 'array',
-    });
-
-    // Guardar el archivo
-    const fileName = `Facturas_${this.startDate}_al_${this.endDate}.xlsx`;
-    const fileType =
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-    const blob = new Blob([excelBuffer], { type: fileType });
-    FileSaver.saveAs(blob, fileName);
-  }
-
-  loadBills(): void {
+  load(pagina: number = 1): void {
+    this.carga?.unsubscribe(); // Descarta la consulta anterior si aún no responde
     this.loading = true;
     this.error = null;
 
-    this.billService.get().subscribe({
-      next: (data) => {
-        this.bills = data;
-        this.applyDateFilters(); // Filtrar las facturas por fecha
+    this.carga = forkJoin({
+      reporte: this.reportesService.ventas(this.startDate, this.endDate),
+      bills: this.billService.get(this.startDate, this.endDate, pagina),
+    }).subscribe({
+      next: ({ reporte, bills }) => {
+        this.reporte = reporte;
+        this.bills = bills;
         this.loading = false;
       },
       error: (err) => {
-        this.error = 'Error al cargar las facturas: ' + err.message;
+        // No dejar en pantalla los datos de otro período
+        this.reporte = reporteVacio();
+        this.bills = paginaVacia();
+        this.error = mensajeError(err, 'Error al cargar el reporte');
         this.loading = false;
       },
     });
   }
 
-  applyDateFilters(): void {
-    if (!this.startDate || !this.endDate) {
-      this.filteredBills = [...this.bills];
-      return;
-    }
-
-    this.filteredBills = this.bills.filter((bill) =>
-      enRangoCR(bill.date, this.startDate, this.endDate)
-    );
-    this.filterBillsByDate();
-  }
-
-  loadProducts(): void {
-    this.productService.get().subscribe({
-      next: (data) => {
-        this.products = data;
-      },
+  exportToExcel(): void {
+    const { startDate, endDate } = this;
+    this.billService.exportar(startDate, endDate).subscribe({
+      next: (bills) => exportarFacturas(bills, startDate, endDate),
       error: (err) => {
-        this.error = 'Error al cargar los productos: ' + err.message;
+        this.error = mensajeError(err, 'Error al exportar las facturas');
       },
     });
-  }
-
-  filterBillsByDate(): void {
-    // Reiniciar totales
-    this.totalSales = 0;
-    this.totalCash = 0;
-    this.totalCard = 0;
-    this.totalSinpe = 0;
-    this.productSales = [];
-
-    // Fetch client names for filtered bills
-    const clientRequests = this.filteredBills.map((bill) =>
-      this.clientService.getClient(bill.idClient).pipe(
-        map((client) => ({ ...bill, clientName: client.name })),
-        catchError(() =>
-          of({ ...bill, clientName: `Cliente ${bill.idClient}` })
-        )
-      )
-    );
-
-    // Wait for all client name requests to complete
-    forkJoin(clientRequests).subscribe({
-      next: (billsWithNames) => {
-        this.filteredBills = billsWithNames;
-
-        // Las anuladas se listan, pero no suman
-        const activas = this.filteredBills.filter((b) => b.status === 1);
-        this.totalSales = activas.reduce(
-          (sum, bill) => sum + bill.total,
-          0
-        );
-        this.totalCash = activas.reduce(
-          (sum, bill) => sum + bill.montoEfectivo,
-          0
-        );
-        this.totalCard = activas.reduce(
-          (sum, bill) => sum + bill.montoTarjeta,
-          0
-        );
-        this.totalSinpe = activas.reduce(
-          (sum, bill) => sum + bill.montoSinpe,
-          0
-        );
-
-        // Calcular ventas de productos
-        this.calculateProductSales();
-      },
-      error: (err) => {
-        this.error = 'Error al cargar nombres de clientes: ' + err.message;
-      },
-    });
-  }
-
-  calculateProductSales(): void {
-    const productSalesMap = new Map<string, number>();
-
-    // Crear un array de observables para obtener conceptos de cada factura
-    const conceptRequests = this.filteredBills.filter((b) => b.status === 1).map((bill) =>
-      this.conceptService
-        .getConceptsBill(bill.id)
-        .pipe(catchError(() => of([])))
-    );
-
-    // Esperar a que se completen todas las solicitudes de conceptos
-    forkJoin(conceptRequests).subscribe({
-      next: (conceptsList) => {
-        conceptsList.forEach((concepts) => {
-          concepts.forEach((concept) => {
-            const productName =
-              this.products.find((p) => p.id === concept.idProduct)?.name ||
-              'Producto Desconocido';
-            const currentQuantity = productSalesMap.get(productName) || 0;
-            productSalesMap.set(
-              productName,
-              currentQuantity + concept.quantity
-            );
-          });
-        });
-
-        // Convertir mapa a array ordenado
-        this.productSales = Array.from(productSalesMap, ([name, quantity]) => ({
-          name,
-          quantity,
-        })).sort((a, b) => b.quantity - a.quantity);
-      },
-      error: (err) => {
-        this.error = 'Error al cargar conceptos de facturas: ' + err.message;
-      },
-    });
-  }
-
-  onDateChange(date: string): void {
-    this.filteredBills = [];
-
-    this.applyDateFilters();
-    //this.filterBillsByDate();
   }
 }

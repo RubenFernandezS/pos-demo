@@ -1,7 +1,9 @@
 import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { Client } from '../../models/client';
+import { paginaVacia } from '../../models/pagina';
 import { ClientService } from '../../services/client.service';
-import { Response } from 'src/app/models/response';
+import { mensajeError } from 'src/app/utils/http';
 
 declare var bootstrap: any;
 
@@ -11,9 +13,12 @@ declare var bootstrap: any;
   styleUrls: ['./client.component.css'],
 })
 export class ClientComponent implements OnInit {
-  clients: Client[] = [];
+  clients = paginaVacia<Client>();
+  buscar: string = '';
   loading: boolean = false;
+  guardando: boolean = false;
   error: string | null = null;
+  private carga?: Subscription;
 
   // Cliente para editar o nuevo cliente
   currentClient: Client = this.resetClient();
@@ -35,17 +40,18 @@ export class ClientComponent implements OnInit {
     this.clientModal = new bootstrap.Modal(this.clientFormModal.nativeElement);
   }
 
-  loadClients(): void {
+  loadClients(pagina: number = this.clients.pagina): void {
     this.loading = true;
     this.error = null;
 
-    this.clientService.get().subscribe({
+    this.carga?.unsubscribe();
+    this.carga = this.clientService.listado(this.buscar, pagina).subscribe({
       next: (data) => {
         this.clients = data;
         this.loading = false;
       },
       error: (err) => {
-        this.error = 'Error al cargar los clientes: ' + err.message;
+        this.error = mensajeError(err, 'Error al cargar los clientes');
         this.loading = false;
       },
     });
@@ -67,6 +73,7 @@ export class ClientComponent implements OnInit {
   openAddModal(): void {
     this.isNewClient = true;
     this.currentClient = this.resetClient();
+    this.error = null;
     this.formTitle = 'Agregar Cliente';
     this.clientModal.show();
   }
@@ -74,41 +81,38 @@ export class ClientComponent implements OnInit {
   openEditModal(client: Client): void {
     this.isNewClient = false;
     this.currentClient = { ...client }; // Clonar para evitar referencias directas
+    this.error = null;
     this.formTitle = 'Editar Cliente';
     this.clientModal.show();
   }
 
   saveClient(client: Client): void {
-    if (this.isNewClient) {
-      this.clientService.post(client).subscribe({
-        next: (data: Client) => {
-          this.loadClients();
-          this.clientModal.hide();
-        },
-        error: (err) => {
-          this.error = 'Error al agregar el cliente: ' + err.message;
-        },
-      });
-    } else {
-      this.clientService.put(client).subscribe({
-        next: () => {
-          this.loadClients();
-          this.clientModal.hide();
-        },
-        error: (err) => {
-          this.error = 'Error al actualizar el cliente: ' + err.message;
-        },
-      });
-    }
+    if (this.guardando) return;
+    this.guardando = true;
+    this.error = null;
+
+    const peticion = this.isNewClient
+      ? this.clientService.post(client)
+      : this.clientService.put(client);
+    peticion.subscribe({
+      next: () => {
+        this.guardando = false;
+        this.clientModal.hide();
+        this.loadClients();
+      },
+      error: (err) => {
+        // El formulario sigue abierto con lo escrito
+        this.guardando = false;
+        this.error = mensajeError(err, 'Error al guardar el cliente');
+      },
+    });
   }
 
   deleteClient(client: Client): void {
     this.clientService.changeStatus(client).subscribe({
-      next: () => {
-        this.loadClients();
-      },
+      next: () => this.loadClients(),
       error: (err) => {
-        this.error = 'Error al eliminar el cliente: ' + err.message;
+        this.error = mensajeError(err, 'Error al cambiar el estado del cliente');
       },
     });
   }

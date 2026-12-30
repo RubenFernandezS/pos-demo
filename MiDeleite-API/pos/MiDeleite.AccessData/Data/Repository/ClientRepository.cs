@@ -17,27 +17,5 @@ namespace MiDeleite.AccessData.Data.Repository
         {
             _context = context;
         }
-
-        public void Update(Client client)
-        {
-            var obj = _context.Client.FirstOrDefault(c => c.Id == client.Id);
-            obj.Name = client.Name;
-            obj.Cedula = client.Cedula;
-            obj.PhoneNumber = client.PhoneNumber;
-            obj.Type = client.Type;
-            obj.Email = client.Email;
-            obj.Address = client.Address;
-            obj.Status = client.Status;
-
-            //_context.SaveChanges();
-        }
-
-        public void ChangeStatus(Client client)
-        {
-            var obj = _context.Client.FirstOrDefault(c => c.Id == client.Id);
-            obj.Status = client.Status;
-
-            _context.SaveChanges();
-        }
     }
 }

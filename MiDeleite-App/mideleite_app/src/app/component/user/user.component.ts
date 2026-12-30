@@ -1,5 +1,6 @@
 import { Component, ElementRef, ViewChild } from '@angular/core';
 import { User } from 'src/app/models/user';
+import { mensajeError } from 'src/app/utils/http';
 import { UserService } from 'src/app/services/user.service';
 
 declare var bootstrap: any;
@@ -12,6 +13,7 @@ declare var bootstrap: any;
 export class UserComponent {
   users: User[] = [];
   loading: boolean = false;
+  guardando: boolean = false;
   error: string | null = null;
 
   // Cliente para editar o nuevo cliente
@@ -23,9 +25,7 @@ export class UserComponent {
   userModal: any;
   @ViewChild('userFormModal') userFormModal!: ElementRef;
 
-  constructor(private userService: UserService) {
-    this.loadUsers();
-  }
+  constructor(private userService: UserService) {}
 
   ngOnInit(): void {
     this.loadUsers();
@@ -42,11 +42,11 @@ export class UserComponent {
 
     this.userService.get().subscribe({
       next: (response) => {
-        this.users = response;
+        this.users = response.reverse();
         this.loading = false;
       },
       error: (err) => {
-        this.error = 'Error al cargar los usuarios: ' + err.message;
+        this.error = mensajeError(err, 'Error al cargar los usuarios');
         this.loading = false;
       },
     });
@@ -81,28 +81,24 @@ export class UserComponent {
   }
 
   saveUser(user: User): void {
-    if (this.isNewUser) {
-      this.userService.post(user).subscribe({
-        next: () => {
-          this.loadUsers();
-          this.userModal.hide();
-        },
-        error: (err) => {
-          this.error = err.error?.message || 'Error al agregar el usuario: ' + err.message;
-        },
-      });
-    } else {
-      this.userService.put(user).subscribe({
-        next: () => {
-          this.loadUsers();
-          this.userModal.hide();
-        },
-        error: (err) => {
-          this.error = err.error?.message ||
-            'Error al actualizar el usuario: ' + err.message;
-        },
-      });
-    }
+    if (this.guardando) return;
+    this.guardando = true;
+    this.error = null;
+
+    const peticion = this.isNewUser
+      ? this.userService.post(user)
+      : this.userService.put(user);
+    peticion.subscribe({
+      next: () => {
+        this.guardando = false;
+        this.userModal.hide();
+        this.loadUsers();
+      },
+      error: (err) => {
+        this.guardando = false;
+        this.error = mensajeError(err, 'Error al guardar el usuario');
+      },
+    });
   }
 
   deleteUser(user: User): void {
@@ -111,7 +107,7 @@ export class UserComponent {
         this.loadUsers();
       },
       error: (err) => {
-        this.error = err.error?.message || 'Error al eliminar el usuario: ' + err.message;
+        this.error = mensajeError(err, 'Error al cambiar el estado del usuario');
       },
     });
   }

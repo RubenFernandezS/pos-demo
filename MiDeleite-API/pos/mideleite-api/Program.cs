@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.Mvc;
+using MiDeleite.Models;
 using mideleite_api.Custom;
 using mideleite_api.Servicios;
 
@@ -39,13 +41,19 @@ builder.Services.AddCors(options =>
     });
 });
 
-builder.Services.AddControllers(o => o.Filters.Add<ReglaNegocioFilter>());
+builder.Services.AddControllers(o => o.Filters.Add<ReglaNegocioFilter>())
+    // Los datos no válidos responden con el mismo formato que los demás errores
+    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = context =>
+        new BadRequestObjectResult(new Response<object?>(false, string.Join(" ", context.ModelState.Values
+            .SelectMany(v => v.Errors).Select(e => e.ErrorMessage).Where(m => m != "").Distinct()), null)));
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddScoped<VentasService>();
 builder.Services.AddScoped<CajaService>();
+builder.Services.AddScoped<ProductosService>();
+builder.Services.AddScoped<ConsultasService>();
 builder.Services.AddScoped<IContenedorTrabajo, ContenedorTrabajo>();
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<IBillRepository, BillRepository>();

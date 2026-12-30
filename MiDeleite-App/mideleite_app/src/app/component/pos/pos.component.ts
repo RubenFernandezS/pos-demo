@@ -16,6 +16,8 @@ import { Venta } from 'src/app/models/venta';
 import { Client } from 'src/app/models/client';
 import { CierrecajaService } from 'src/app/services/cierrecaja.service';
 import { CierreCaja } from 'src/app/models/cierreCaja';
+import { escaparHtml } from 'src/app/utils/html';
+import { mensajeError } from 'src/app/utils/http';
 
 declare var bootstrap: any;
 
@@ -34,6 +36,8 @@ export class PosComponent implements OnInit {
   public concepts: Concept[] = [];
   public client: Client = this.resetClient();
   public selectedClientId: number = 1;
+  public newClient: Client = this.resetClient(); // El del formulario
+  public guardandoCliente: boolean = false;
   //private cierreCaja: CierreCaja = this.initCierreCaja();
   public horaApertura: Date = new Date();
   public fecha: string = '';
@@ -66,7 +70,7 @@ export class PosComponent implements OnInit {
   public totalSinpe: number = 0; // Total de ventas con Sinpe
   private versionCaja: number = 0; // Versión del resumen de cierre mostrado
 
-  public error: string | null = null;
+  public error: string | null = null; // Datos de la pantalla que no cargaron
 
   // Referencia al modal
   billModal: any;
@@ -86,9 +90,7 @@ export class PosComponent implements OnInit {
     private clientServices: ClientService,
     private billServices: BillService,
     private cierreCajaServices: CierrecajaService
-  ) {
-    this.getClient();
-  }
+  ) {}
 
   ngOnInit() {
     this.getCategory();
@@ -123,8 +125,7 @@ export class PosComponent implements OnInit {
   }
 
   private showError(contexto: string, err: any): void {
-    this.error = err.error?.message || contexto;
-    alert(this.error);
+    alert(mensajeError(err, contexto));
   }
 
   ngAfterViewInit() {
@@ -162,35 +163,31 @@ export class PosComponent implements OnInit {
     this.abrirCajaModal.show();
   }
 
+  private loadError(contexto: string) {
+    return (err: any) => (this.error = mensajeError(err, contexto));
+  }
+
   private getCategory() {
-    this.categoryServices.get().subscribe((c) => {
-      if (c.length === 0) {
-        console.log('No hay categorias');
-      } else {
-        this.lstCategory = c;
-      }
+    this.categoryServices.get().subscribe({
+      next: (c) => (this.lstCategory = c),
+      error: this.loadError('Error al cargar las categorías'),
     });
   }
 
   private getProduct() {
-    this.productServices.get().subscribe((p) => {
-      if (p.length === 0) {
-        console.log('No hay productos');
-      } else {
+    this.productServices.get().subscribe({
+      next: (p) => {
         this.lstProduct = p.filter((prod) => prod.status === 1);
-        this.lstProductFilter = this.lstProduct.filter(
-          (p) => p.idCategory === 1 && p.status === 1
-        ); // Initialize lstProductFilter with all products
-      }
+        this.filter(1);
+      },
+      error: this.loadError('Error al cargar los productos'),
     });
   }
   private getClient() {
-    this.clientServices.get().subscribe((c) => {
-      if (c.length === 0) {
-        console.log('No hay clientes');
-      } else {
-        this.lstClient = c.filter((client) => client.status === 1);
-      }
+    this.clientServices.get().subscribe({
+      next: (c) =>
+        (this.lstClient = c.filter((client) => client.status === 1)),
+      error: this.loadError('Error al cargar los clientes'),
     });
   }
 
@@ -288,7 +285,7 @@ export class PosComponent implements OnInit {
         idProduct: product.id,
         quantity: 1,
         price: product.price,
-        subtotal: product.price,
+        subTotal: product.price,
         status: 1,
       };
       this.concepts.push(newItem);
@@ -306,7 +303,7 @@ export class PosComponent implements OnInit {
   public setQuantity(item: Concept, valor: any) {
     const cantidad = Number(valor);
     item.quantity = Number.isInteger(cantidad) && cantidad > 0 ? cantidad : 0;
-    item.subtotal = item.quantity * item.price;
+    item.subTotal = item.quantity * item.price;
     this.calculateTotal();
   }
 
@@ -321,7 +318,7 @@ export class PosComponent implements OnInit {
 
   private calculateTotal() {
     this.total = redondear(
-      this.concepts.reduce((sum, item) => sum + item.subtotal, 0)
+      this.concepts.reduce((sum, item) => sum + item.subTotal, 0)
     );
     this.claveVenta = null; // Cambió el carrito: es otra venta
   }
@@ -423,6 +420,7 @@ export class PosComponent implements OnInit {
         this.procesando = false;
         this.showError('Error al guardar la Factura', err);
         this.getProduct();
+        this.loadCaja(); // Un administrador pudo haberla cerrado
       },
     });
   }
@@ -556,18 +554,17 @@ export class PosComponent implements OnInit {
   //Agregar Cliente
   // Método para abrir el modal de cliente
   public openClientModal(): void {
-    // Reiniciar el cliente actual
-    if (!this.client) {
-      this.client = this.resetClient();
-    }
+    this.newClient = this.resetClient();
     this.clientModal.show();
   }
 
   // Método para guardar cliente
   public saveClient(client: Client): void {
-    this.client.id = 0;
+    if (this.guardandoCliente) return;
+    this.guardandoCliente = true;
     this.clientServices.post(client).subscribe({
       next: (data: Client) => {
+        this.guardandoCliente = false;
         this.getClient();
         this.client = data;
         this.selectedClientId = data.id;
@@ -576,8 +573,8 @@ export class PosComponent implements OnInit {
         this.clientModal.hide();
       },
       error: (err) => {
-        alert('Error al guardar el cliente');
-        this.error = 'Error al guardar el cliente';
+        this.guardandoCliente = false;
+        this.showError('Error al guardar el cliente', err);
       },
     });
   }
@@ -715,13 +712,13 @@ export class PosComponent implements OnInit {
 
     // Agregar los productos
     this.concepts.forEach((concept) => {
-      const productName = this.getProductName(concept.idProduct);
+      const productName = escaparHtml(this.getProductName(concept.idProduct));
       ticketHTML += `
         <tr>
           <td>${concept.quantity}</td>
           <td>${productName}</td>
           <td>₡${concept.price.toFixed(2)}</td>
-          <td>₡${concept.subtotal.toFixed(2)}</td>
+          <td>₡${concept.subTotal.toFixed(2)}</td>
         </tr>
       `;
     });
@@ -788,10 +785,10 @@ export class PosComponent implements OnInit {
     // Verificar si hay datos de cliente para mostrar
     if (this.client?.name || this.client?.cedula) {
       if (this.client.name) {
-        ticketHTML += `<div>Nombre: ${this.client.name}</div>`;
+        ticketHTML += `<div>Nombre: ${escaparHtml(this.client.name)}</div>`;
       }
       if (this.client.cedula) {
-        ticketHTML += `<div>Cédula: ${this.client.cedula}</div>`;
+        ticketHTML += `<div>Cédula: ${escaparHtml(this.client.cedula)}</div>`;
       }
     } else {
       ticketHTML += `<div>Cliente: Consumidor Final</div>`;
