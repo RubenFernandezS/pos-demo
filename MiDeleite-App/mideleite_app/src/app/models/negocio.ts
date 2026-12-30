@@ -7,4 +7,5 @@ export interface Negocio {
   telefono: string;
   email: string;
   mensaje: string;
+  tieneLogo: boolean;
 }

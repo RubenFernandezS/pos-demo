@@ -1,13 +1,47 @@
 <div class="pagina">
-  <h1>Datos del negocio</h1>
-  <p>Salen en los tiquetes. Lo que deje vacío no se imprime.</p>
+  <h1>Negocio</h1>
 
   @if (error) {
     <div class="alert alert-danger" role="alert">{{ error }}</div>
   }
 
   @if (negocio) {
+    <section class="panel formulario logo">
+      <app-logo></app-logo>
+      <div>
+        <h2>Logo</h2>
+        <p>Sale en el menú y en la pantalla de entrada. Puede ser PNG, JPG, WebP o SVG.</p>
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+          hidden
+          #archivo
+          (change)="cambiarLogo(archivo)"
+          />
+        <button
+          type="button"
+          class="btn btn-outline-primary"
+          [disabled]="guardandoLogo"
+          (click)="archivo.click()"
+          >
+          {{ guardandoLogo ? "Guardando..." : "Cambiar logo" }}
+        </button>
+        @if (negocio.tieneLogo) {
+          <button
+            type="button"
+            class="btn btn-outline-danger ms-2"
+            [disabled]="guardandoLogo"
+            (click)="quitarLogo()"
+            >
+            Quitar logo
+          </button>
+        }
+      </div>
+    </section>
+
     <form class="panel formulario" (ngSubmit)="guardar()">
+      <h2>Datos para los tiquetes</h2>
+      <p>Lo que deje vacío no se imprime.</p>
       <div class="row g-3">
       <div class="col-12">
         <label class="form-label" for="nombre">Nombre *</label>

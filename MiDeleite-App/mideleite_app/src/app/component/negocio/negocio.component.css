@@ -1,0 +1,15 @@
+.logo {
+  --logo-alto: 120px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.logo > div {
+  flex: 1 1 280px;
+}
+
+app-logo {
+  max-width: 100%;
+}

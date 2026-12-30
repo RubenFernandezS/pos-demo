@@ -12,9 +12,9 @@
   padding: 2rem;
 }
 
-.tarjeta img {
+.tarjeta app-logo {
+  --logo-alto: 120px;
   justify-self: center;
-  border-radius: 50%;
 }
 
 h1 {

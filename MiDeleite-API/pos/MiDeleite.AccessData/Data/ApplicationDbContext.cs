@@ -121,6 +121,7 @@ namespace MiDeleite.AccessData.Data
                 e.Property(n => n.Telefono).HasMaxLength(20);
                 e.Property(n => n.Email).HasMaxLength(100);
                 e.Property(n => n.Mensaje).HasMaxLength(200);
+                e.Property(n => n.Logo).HasColumnType("mediumblob");
             });
         }
     }

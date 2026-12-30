@@ -74,8 +74,9 @@
   }
 }
 
-.navbar-brand img {
-  border-radius: 50%;
+.navbar-brand app-logo {
+  --logo-alto: 44px;
+  --logo-ancho: 44px;
 }
 
 .bajas {

@@ -35,6 +35,49 @@ public class NegocioTests : IDisposable
         Assert.Equal(1, _api.Db(db => db.Negocio.Count()));
     }
 
+    private static readonly byte[] Png = [0x89, .. "PNG\r\n\u001a\n"u8, 0, 0, 0, 13];
+
+    private static Task<HttpResponseMessage> Subir(HttpClient c, byte[] archivo) =>
+        c.PutAsync(Url + "/logo", new MultipartFormDataContent { { new ByteArrayContent(archivo), "archivo", "logo.png" } });
+
+    [Fact]
+    public async Task El_logo_se_ve_sin_sesion_y_solo_lo_cambia_el_administrador()
+    {
+        var anonimo = _api.CreateClient();
+        var jefe = await _api.Como("jefe");
+        Assert.Equal(HttpStatusCode.NotFound, (await anonimo.GetAsync(Url + "/logo")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Subir(anonimo, Png)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Subir(await _api.Como("cajero"), Png)).StatusCode);
+
+        (await Subir(jefe, Png)).EnsureSuccessStatusCode();
+        var logo = await anonimo.GetAsync(Url + "/logo");
+        Assert.Equal("image/png", logo.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(Png, await logo.Content.ReadAsByteArrayAsync());
+
+        // Si no cambió, no se vuelve a enviar
+        var repetida = new HttpRequestMessage(HttpMethod.Get, Url + "/logo");
+        repetida.Headers.IfNoneMatch.Add(logo.Headers.ETag!);
+        Assert.Equal(HttpStatusCode.NotModified, (await anonimo.SendAsync(repetida)).StatusCode);
+
+        // Guardar los demás datos no lo quita
+        (await jefe.PutAsJsonAsync(Url, new { nombre = "Uno" })).EnsureSuccessStatusCode();
+        var negocio = await jefe.GetFromJsonAsync<JsonElement>(Url);
+        Assert.True(negocio.GetProperty("tieneLogo").GetBoolean());
+        Assert.False(negocio.TryGetProperty("logo", out _));
+
+        (await jefe.DeleteAsync(Url + "/logo")).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NotFound, (await anonimo.GetAsync(Url + "/logo")).StatusCode);
+    }
+
+    [Fact]
+    public async Task El_logo_debe_ser_una_imagen_y_no_pesar_de_mas()
+    {
+        var jefe = await _api.Como("jefe");
+        Assert.Equal(HttpStatusCode.BadRequest, (await Subir(jefe, "<svg onload='alert(1)'/>"u8.ToArray())).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Subir(jefe, [.. Png, .. new byte[600 * 1024]])).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await jefe.PutAsync(Url + "/logo", new MultipartFormDataContent { { new StringContent("x"), "otro" } })).StatusCode);
+    }
+
     [Fact]
     public async Task Rechaza_a_quien_no_puede_y_lo_no_valido()
     {

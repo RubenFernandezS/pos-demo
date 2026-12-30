@@ -287,6 +287,9 @@ namespace MiDeleite.AccessData.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
 
+                    b.Property<byte[]>("Logo")
+                        .HasColumnType("mediumblob");
+
                     b.Property<string>("Mensaje")
                         .IsRequired()
                         .HasMaxLength(200)
