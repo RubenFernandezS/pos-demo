@@ -19,8 +19,9 @@ namespace mideleite_api.Controllers
         public IEnumerable<Product> Get() => contenedorTrabajo.Product.GetAll();
 
         [HttpGet("listado")]
-        public Task<PaginaDTO<Product>> Listado(string? buscar, int pagina = 1, int tamano = 25) =>
-            consultas.Productos(buscar, pagina, tamano);
+        public Task<PaginaDTO<Product>> Listado(
+            string? buscar, bool bajas = false, int pagina = 1, int tamano = 25) =>
+            consultas.Productos(buscar, bajas, pagina, tamano);
 
         [HttpGet("{id:int}")]
         public Product Get(int id) =>

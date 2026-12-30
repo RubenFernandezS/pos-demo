@@ -24,4 +24,16 @@ export class CategoryService {
   get(): Observable<Category[]> {
     return this.http.get<Category[]>(this.url);
   }
+
+  post(name: string): Observable<Category> {
+    return this.http.post<Category>(this.url, { name });
+  }
+
+  put(id: number, name: string): Observable<Category> {
+    return this.http.put<Category>(`${this.url}/${id}`, { name });
+  }
+
+  delete(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${id}`);
+  }
 }

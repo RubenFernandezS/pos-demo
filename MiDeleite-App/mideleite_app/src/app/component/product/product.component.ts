@@ -20,6 +20,8 @@ declare var bootstrap: any;
 export class ProductComponent implements OnInit {
   products = paginaVacia<Product>();
   buscar: string = '';
+  soloBajas: boolean = false;
+  bajas = this.productService.existenciasBajas;
   categorys: Category[] = [];
   isAdmin: boolean = this.authService.userData?.role === 'admin';
   loading: boolean = false;
@@ -62,7 +64,7 @@ export class ProductComponent implements OnInit {
     this.error = null;
 
     this.carga?.unsubscribe();
-    this.carga = this.productService.listado(this.buscar, pagina).subscribe({
+    this.carga = this.productService.listado(this.buscar, pagina, this.soloBajas).subscribe({
       next: (data) => {
         this.products = data;
         this.loading = false;
@@ -85,6 +87,10 @@ export class ProductComponent implements OnInit {
     });
   }
 
+  esBaja(product: Product): boolean {
+    return product.status === 1 && product.stock <= product.stockMinimo;
+  }
+
   getCategoryName(id: number): string {
     return this.categorys.find((c) => c.id === id)?.name ?? '—';
   }
@@ -97,6 +103,7 @@ export class ProductComponent implements OnInit {
       price: 0,
       cost: 0,
       stock: 0,
+      stockMinimo: 5,
       idCategory: 0,
       status: 1,
     };
@@ -136,6 +143,7 @@ export class ProductComponent implements OnInit {
       next: () => {
         this.guardando = false;
         this.productModal.hide();
+        this.productService.actualizarBajas();
         this.loadProducts();
       },
       error: (err) => {
@@ -158,7 +166,10 @@ export class ProductComponent implements OnInit {
     if (!confirmado) return;
 
     this.productService.changeStatus(product).subscribe({
-      next: () => this.loadProducts(),
+      next: () => {
+        this.productService.actualizarBajas();
+        this.loadProducts();
+      },
       error: (err) => {
         this.error = mensajeError(err, 'Error al cambiar el estado del producto');
       },

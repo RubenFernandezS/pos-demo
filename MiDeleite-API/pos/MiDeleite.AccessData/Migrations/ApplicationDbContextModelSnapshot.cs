@@ -17,7 +17,7 @@ namespace MiDeleite.AccessData.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.9")
+                .HasAnnotation("ProductVersion", "9.0.23")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
@@ -128,6 +128,10 @@ namespace MiDeleite.AccessData.Migrations
                     b.Property<string>("AbiertaPor")
                         .HasMaxLength(10)
                         .HasColumnType("varchar(10)");
+
+                    b.Property<decimal?>("EfectivoContado")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<DateTimeOffset>("HoraApertura")
                         .HasColumnType("datetime");
@@ -293,6 +297,9 @@ namespace MiDeleite.AccessData.Migrations
 
                     b.Property<int>("Stock")
                         .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<int>("StockMinimo")
                         .HasColumnType("int");
 
                     b.HasKey("Id");

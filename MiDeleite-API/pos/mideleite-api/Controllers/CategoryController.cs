@@ -20,7 +20,8 @@ namespace mideleite_api.Controllers
         [Authorize(Roles = Roles.Admin)]
         public Category Post(CategoriaSaveDTO dto)
         {
-            var categoria = new Category { Name = dto.Name! };
+            ExigirNombreLibre(dto.Name!, 0);
+            var categoria = new Category { Name = dto.Name!.Trim() };
             contenedorTrabajo.Category.Add(categoria);
             contenedorTrabajo.Save();
             return categoria;
@@ -32,7 +33,8 @@ namespace mideleite_api.Controllers
         {
             var categoria = contenedorTrabajo.Category.GetById(id)
                 ?? throw ReglaNegocioException.NoExiste("La categoría no existe.");
-            categoria.Name = dto.Name!;
+            ExigirNombreLibre(dto.Name!, id);
+            categoria.Name = dto.Name!.Trim();
             contenedorTrabajo.Save();
             return categoria;
         }
@@ -40,5 +42,12 @@ namespace mideleite_api.Controllers
         [HttpDelete("{id:int}")]
         [Authorize(Roles = Roles.Admin)]
         public void Delete(int id) => contenedorTrabajo.Category.Eliminar(id, contenedorTrabajo, "La categoría");
+
+        private void ExigirNombreLibre(string nombre, int id)
+        {
+            var repetida = contenedorTrabajo.Category.GetAll().Any(c =>
+                c.Id != id && string.Equals(c.Name.Trim(), nombre.Trim(), StringComparison.CurrentCultureIgnoreCase));
+            if (repetida) throw ReglaNegocioException.Conflicto($"Ya existe la categoría {nombre.Trim()}.");
+        }
     }
 }

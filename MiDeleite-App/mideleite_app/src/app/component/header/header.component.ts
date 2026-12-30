@@ -1,5 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy } from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
 import { AuthService } from 'src/app/services/auth.service';
+import { ProductService } from 'src/app/services/product.service';
 
 declare var bootstrap: any;
 
@@ -9,7 +12,7 @@ declare var bootstrap: any;
     styleUrls: ['./header.component.css'],
     standalone: false
 })
-export class HeaderComponent {
+export class HeaderComponent implements OnDestroy {
   user = this.authService.userData;
   opciones = [
     { ruta: '/pos', nombre: 'Punto de venta' },
@@ -18,11 +21,29 @@ export class HeaderComponent {
     { ruta: '/facturacion', nombre: 'Facturación' },
     { ruta: '/reportes', nombre: 'Reportes' },
     ...(this.user?.role === 'admin'
-      ? [{ ruta: '/user', nombre: 'Usuarios' }]
+      ? [
+          { ruta: '/categoria', nombre: 'Categorías' },
+          { ruta: '/user', nombre: 'Usuarios' },
+        ]
       : []),
   ];
 
-  constructor(private authService: AuthService) {}
+  bajas = this.productService.existenciasBajas;
+  private navegacion = this.router.events
+    .pipe(filter((e) => e instanceof NavigationEnd))
+    .subscribe(() => this.productService.actualizarBajas());
+
+  constructor(
+    private authService: AuthService,
+    private productService: ProductService,
+    private router: Router
+  ) {
+    this.productService.actualizarBajas();
+  }
+
+  ngOnDestroy() {
+    this.navegacion.unsubscribe();
+  }
 
   // En tableta el menú se despliega sobre la pantalla: al elegir, se recoge
   cerrarMenu() {

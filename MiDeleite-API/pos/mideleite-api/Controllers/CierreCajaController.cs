@@ -38,11 +38,11 @@ namespace mideleite_api.Controllers
         public Task<CierresCaja> Abrir(AbrirCajaDTO dto) => caja.Abrir(dto.MontoApertura, IdUser);
 
         [HttpPost("cerrar")]
-        public Task<CierresCaja> Cerrar(CerrarCajaDTO dto) => caja.Cerrar(dto.Version, IdUser);
+        public Task<CierresCaja> Cerrar(CerrarCajaDTO dto) => caja.Cerrar(dto, IdUser);
 
         /// <summary>Cierra la caja de otro usuario, por ejemplo uno desactivado.</summary>
         [HttpPost("{id:int}/cerrar")]
         [Authorize(Roles = Roles.Admin)]
-        public Task<CierresCaja> CerrarOtra(int id, CerrarCajaDTO dto) => caja.CerrarOtra(id, dto.Version, IdUser);
+        public Task<CierresCaja> CerrarOtra(int id, CerrarCajaDTO dto) => caja.CerrarOtra(id, dto, IdUser);
     }
 }

@@ -76,9 +76,11 @@ namespace mideleite_api.Servicios
             return res;
         }
 
-        public Task<PaginaDTO<Product>> Productos(string? buscar, int pagina, int tamano)
+        /// <param name="bajas">Solo los activos con existencias en el mínimo o por debajo.</param>
+        public Task<PaginaDTO<Product>> Productos(string? buscar, bool bajas, int pagina, int tamano)
         {
             var consulta = db.Product.AsNoTracking();
+            if (bajas) consulta = consulta.Where(p => p.Status == 1 && p.Stock <= p.StockMinimo);
             if (!string.IsNullOrWhiteSpace(buscar))
             {
                 buscar = buscar.Trim();

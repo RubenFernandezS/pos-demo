@@ -125,7 +125,9 @@
             <th>Hora Cierre</th>
             <th>Total</th>
             <th>Monto Apertura</th>
-            <th>Monto en Caja</th>
+            <th>Efectivo Esperado</th>
+            <th>Efectivo Contado</th>
+            <th>Diferencia</th>
             <th>Efectivo</th>
             <th>Tarjeta</th>
             <th>SINPE</th>
@@ -155,6 +157,16 @@
                 cierre.montoEfectivo + cierre.montoApertura
                 | currency : "CRC" : "₡"
                 }}
+              </td>
+              <td>
+                {{
+                  cierre.efectivoContado == null
+                    ? "—"
+                    : (cierre.efectivoContado | currency : "CRC" : "₡")
+                }}
+              </td>
+              <td [class.text-danger]="(diferencia(cierre) ?? 0) < 0" [class.fw-bold]="!!diferencia(cierre)">
+                {{ diferencia(cierre) === null ? "—" : (diferencia(cierre) | currency : "CRC" : "₡") }}
               </td>
               <td>{{ cierre.montoEfectivo | currency : "CRC" : "₡" }}</td>
               <td>{{ cierre.montoTarjeta | currency : "CRC" : "₡" }}</td>

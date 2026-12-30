@@ -105,5 +105,6 @@ public class ReportesTests : IDisposable
         Assert.Equal("cajero", cierre.GetProperty("cajero").GetString());
         Assert.Equal("jefe", cierre.GetProperty("cajeroCierre").GetString());
         Assert.Equal(1200, cierre.GetProperty("total").GetDecimal());
+        Assert.Equal(JsonValueKind.Null, cierre.GetProperty("efectivoContado").ValueKind); // No lo contó
     }
 }

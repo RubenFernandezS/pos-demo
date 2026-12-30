@@ -14,6 +14,8 @@ export class AvisosService {
   readonly avisos = this._avisos.asReadonly();
 
   exito(texto: string): void {
+    // Si algo ya salió bien, los errores anteriores sobran
+    this._avisos.update((lista) => lista.filter((a) => a.tipo !== 'error'));
     this.agregar('exito', texto, 5000);
   }
 

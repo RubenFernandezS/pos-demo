@@ -8,6 +8,10 @@ export interface Pregunta {
   peligro?: boolean;
   /** Si está, se pide un texto obligatorio con esta etiqueta. */
   campo?: string;
+  valor?: string; // Texto inicial del campo
+  maximo?: number; // Caracteres; 200 si no se indica
+  numero?: boolean; // Pide un monto de 0 o más
+  opcional?: boolean; // Se puede dejar vacío
 }
 
 /** Reemplaza a confirm() y prompt(). Lo muestra DialogoComponent. */

@@ -10,6 +10,7 @@ import { CierresComponent } from './component/reports/cierres/cierres.component'
 import { ReportBillComponent } from './component/reports/report-bill/report-bill.component';
 import { LoginComponent } from './component/login/login.component';
 import { AuthGuard } from './security/auth.guard';
+import { CategoryComponent } from './component/category/category.component';
 import { UserComponent } from './component/user/user.component';
 
 const routes: Routes = [
@@ -19,6 +20,12 @@ const routes: Routes = [
   { path: 'pos', component: PosComponent, canActivate: [AuthGuard] },
   { path: 'producto', component: ProductComponent, canActivate: [AuthGuard] },
   { path: 'cliente', component: ClientComponent, canActivate: [AuthGuard] },
+  {
+    path: 'categoria',
+    component: CategoryComponent,
+    canActivate: [AuthGuard],
+    data: { roles: ['admin'] },
+  },
   {
     path: 'user',
     component: UserComponent,

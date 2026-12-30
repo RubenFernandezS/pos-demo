@@ -23,6 +23,10 @@ namespace MiDeleite.Models.DTOs
         // distinguir un ajuste hecho a mano de un valor que las ventas ya cambiaron.
         public int? StockAnterior { get; set; }
 
+        // Vacío: al crear usa el valor por defecto y al editar conserva el actual
+        [Range(0, int.MaxValue, ErrorMessage = "El mínimo de existencias no puede ser negativo.")]
+        public int? StockMinimo { get; set; }
+
         public int IdCategory { get; set; }
 
         [Range(0, 1, ErrorMessage = "El estado no es válido.")]

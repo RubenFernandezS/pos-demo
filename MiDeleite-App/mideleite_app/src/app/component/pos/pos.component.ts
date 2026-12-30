@@ -20,6 +20,7 @@ import { escaparHtml } from 'src/app/utils/html';
 import { AvisosService } from 'src/app/services/avisos.service';
 import { mensajeError } from 'src/app/utils/http';
 import { imprimirHtml } from 'src/app/utils/imprimir';
+import { redondear } from 'src/app/utils/monto';
 import { normalizar } from 'src/app/utils/texto';
 
 declare var bootstrap: any;
@@ -27,10 +28,7 @@ declare var bootstrap: any;
 type Metodo = 'efectivo' | 'tarjeta' | 'sinpe' | 'dividido';
 
 const SABORES = 6; // Colores de categoría definidos en pos.component.css
-const POCAS_EXISTENCIAS = 5;
 const MAX_REFERENCIA = 2147483647; // La API las guarda como entero
-
-const redondear = (monto: number) => Math.round(monto * 100) / 100;
 
 @Component({
     selector: 'app-pos',
@@ -85,6 +83,8 @@ export class PosComponent implements OnInit {
   public totalEfectivo: number = 0; // Total de ventas en efectivo
   public totalTarjeta: number = 0; // Total de ventas con tarjeta
   public totalSinpe: number = 0; // Total de ventas con Sinpe
+  public efectivoContado: number | null = null;
+  public cerrandoCaja: boolean = false;
   private versionCaja: number = 0; // Versión del resumen de cierre mostrado
 
   public error: string | null = null; // Datos de la pantalla que no cargaron
@@ -168,6 +168,14 @@ export class PosComponent implements OnInit {
         this.abrirCajaModalRef.nativeElement
           .querySelector('#montoApertura')
           ?.select()
+    );
+
+    this.cierreCajaModalRef.nativeElement.addEventListener(
+      'shown.bs.modal',
+      () =>
+        this.cierreCajaModalRef.nativeElement
+          .querySelector('#efectivoContado')
+          ?.focus()
     );
 
     // La venta ya está cobrada: al cerrar el aviso, de la forma que sea, se
@@ -306,7 +314,7 @@ export class PosComponent implements OnInit {
   }
 
   public pocasExistencias(product: Product): boolean {
-    return product.stock > 0 && product.stock <= POCAS_EXISTENCIAS;
+    return product.stock > 0 && product.stock <= product.stockMinimo;
   }
 
   public enCuenta(idProduct: number): number {
@@ -338,6 +346,19 @@ export class PosComponent implements OnInit {
     });
   }
 
+  public get efectivoEsperado(): number {
+    return redondear(this.totalEfectivo + this.montoApertura);
+  }
+
+  public get contadoValido(): boolean {
+    return this.efectivoContado != null && this.efectivoContado >= 0;
+  }
+
+  // Lo que sobra (positivo) o falta (negativo) en la caja
+  public get diferenciaCaja(): number {
+    return redondear((this.efectivoContado ?? 0) - this.efectivoEsperado);
+  }
+
   // Muestra el resumen que calcula el servidor; se cierra al confirmar
   public closeCaja() {
     this.cierreCajaServices.actual().subscribe({
@@ -348,6 +369,7 @@ export class PosComponent implements OnInit {
         }
         this.setCaja(caja);
         this.fechaHoraCierre = new Date();
+        this.efectivoContado = null;
         this.cierreCajaModal.show();
       },
       error: (err) => this.showError('Error al consultar la caja', err),
@@ -525,6 +547,7 @@ export class PosComponent implements OnInit {
   }
 
   private finishSale(): void {
+    this.productServices.actualizarBajas();
     this.concepts = [];
     this.claveVenta = null;
     this.total = 0;
@@ -780,13 +803,17 @@ export class PosComponent implements OnInit {
 
   // Método para confirmar el cierre después de ver el resumen
   public confirmCierreCaja() {
-    this.cierreCajaServices.cerrar(this.versionCaja).subscribe({
+    if (!this.contadoValido || this.cerrandoCaja) return;
+    this.cerrandoCaja = true;
+    this.cierreCajaServices.cerrar(this.versionCaja, this.efectivoContado!).subscribe({
       next: () => {
+        this.cerrandoCaja = false;
         this.cierreCajaModal.hide();
         this.caja = false;
         this.avisos.exito('Caja cerrada');
       },
       error: (err) => {
+        this.cerrandoCaja = false;
         // Si hubo ventas nuevas, se muestra el resumen actualizado
         this.showError('Error al guardar el cierre de caja', err);
         this.closeCaja();
@@ -821,7 +848,6 @@ export class PosComponent implements OnInit {
     };
 
     // Calcular el total esperado en efectivo
-    const efectivoEsperado = this.totalEfectivo + this.montoApertura;
     const totalEsperado = this.totalBills + this.montoApertura;
 
     // Crear el HTML del ticket
@@ -931,8 +957,20 @@ export class PosComponent implements OnInit {
       <div class="section">
         <div class="info-row">
           <span>Efectivo Esperado:</span>
-          <span>₡${efectivoEsperado.toFixed(2)}</span>
+          <span>₡${this.efectivoEsperado.toFixed(2)}</span>
         </div>
+        ${
+          this.contadoValido
+            ? `<div class="info-row">
+          <span>Efectivo Contado:</span>
+          <span>₡${this.efectivoContado!.toFixed(2)}</span>
+        </div>
+        <div class="info-row total-row">
+          <span>Diferencia:</span>
+          <span>₡${this.diferenciaCaja.toFixed(2)}</span>
+        </div>`
+            : ''
+        }
         <div class="info-row">
           <span>Tarjeta Esperado:</span>
           <span>₡${this.totalTarjeta.toFixed(2)}</span>

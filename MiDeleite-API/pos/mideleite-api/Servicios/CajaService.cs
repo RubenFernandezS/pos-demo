@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MiDeleite.AccessData.Data;
 using MiDeleite.Models;
+using MiDeleite.Models.DTOs;
 
 namespace mideleite_api.Servicios
 {
@@ -51,31 +52,34 @@ namespace mideleite_api.Servicios
             return caja;
         }
 
-        /// <param name="version">La del resumen que revisó el usuario antes de confirmar.</param>
-        public async Task<CierresCaja> Cerrar(int version, string idUser)
+        /// <summary>Quien cierra su propia caja debe indicar el efectivo que contó.</summary>
+        public async Task<CierresCaja> Cerrar(CerrarCajaDTO dto, string idUser)
         {
+            if (dto.EfectivoContado == null)
+                throw ReglaNegocioException.Invalida("Indique el efectivo contado.");
             var caja = await db.CierresCaja.FirstOrDefaultAsync(c => c.AbiertaPor == idUser)
                 ?? throw ReglaNegocioException.Conflicto("No tiene una caja abierta.");
-            return await Cerrar(caja, version, idUser);
+            return await Cerrar(caja, dto, idUser);
         }
 
-        public async Task<CierresCaja> CerrarOtra(int id, int version, string idAdmin)
+        public async Task<CierresCaja> CerrarOtra(int id, CerrarCajaDTO dto, string idAdmin)
         {
             var caja = await db.CierresCaja.FirstOrDefaultAsync(c => c.Id == id)
                 ?? throw ReglaNegocioException.NoExiste("La caja no existe.");
             if (caja.HoraCierre != null)
                 throw ReglaNegocioException.Conflicto("La caja ya está cerrada.");
-            return await Cerrar(caja, version, idAdmin);
+            return await Cerrar(caja, dto, idAdmin);
         }
 
-        private async Task<CierresCaja> Cerrar(CierresCaja caja, int version, string idUserCierre)
+        private async Task<CierresCaja> Cerrar(CierresCaja caja, CerrarCajaDTO dto, string idUserCierre)
         {
-            if (caja.Version != version) throw Cambio();
+            if (caja.Version != dto.Version) throw Cambio();
 
             await Totalizar(caja);
             caja.HoraCierre = DateTimeOffset.UtcNow;
             caja.AbiertaPor = null;
             caja.IdUserCierre = idUserCierre;
+            caja.EfectivoContado = dto.EfectivoContado is decimal contado ? decimal.Round(contado, 2) : null;
             caja.Version++;
             try
             {

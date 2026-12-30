@@ -6,6 +6,7 @@ import { AuthService } from 'src/app/services/auth.service';
 import { CierrecajaService } from 'src/app/services/cierrecaja.service';
 import { diaCR } from 'src/app/utils/fecha';
 import { DialogoService } from 'src/app/services/dialogo.service';
+import { redondear } from 'src/app/utils/monto';
 import { mensajeError } from 'src/app/utils/http';
 
 @Component({
@@ -67,6 +68,15 @@ export class CierresComponent implements OnInit {
       });
   }
 
+  /** Contado menos esperado, o null si no se contó. */
+  diferencia(cierre: CierreCaja): number | null {
+    return cierre.efectivoContado == null
+      ? null
+      : redondear(
+          cierre.efectivoContado - cierre.montoEfectivo - cierre.montoApertura
+        );
+  }
+
   loadAbiertas(): void {
     if (!this.isAdmin) return;
     this.cierreCajaService.abiertas().subscribe({
@@ -79,16 +89,20 @@ export class CierresComponent implements OnInit {
 
   async cerrarAbierta(caja: CierreCaja): Promise<void> {
     const efectivo = (caja.montoEfectivo + caja.montoApertura).toFixed(2);
-    const confirmado = await this.dialogo.confirmar({
+    const contado = await this.dialogo.pedirTexto({
       titulo: `Cerrar la caja de ${caja.cajero || 'otro usuario'}`,
       mensaje: `Tiquetes: ${caja.totalTiquetes}. Efectivo esperado: ₡${efectivo}`,
+      campo: 'Efectivo contado (vacío si no lo puede contar)',
+      numero: true,
+      opcional: true,
       accion: 'Cerrar caja',
     });
-    if (!confirmado || this.cerrando) return;
+    if (contado === null || this.cerrando) return;
 
     this.cerrando = true;
     this.errorAbiertas = null;
-    this.cierreCajaService.cerrarOtra(caja.id, caja.version).subscribe({
+    const efectivoContado = contado === '' ? null : Number(contado);
+    this.cierreCajaService.cerrarOtra(caja.id, caja.version, efectivoContado).subscribe({
       next: () => {
         this.cerrando = false;
         this.loadAbiertas();

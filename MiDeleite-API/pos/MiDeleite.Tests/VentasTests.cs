@@ -52,7 +52,7 @@ public class VentasTests : IDisposable
     private static async Task<HttpResponseMessage> Cerrar(HttpClient c)
     {
         var actual = await c.GetFromJsonAsync<JsonElement>("/api/CierreCaja/actual");
-        return await c.PostAsJsonAsync("/api/CierreCaja/cerrar", new { version = actual.GetProperty("version").GetInt32() });
+        return await c.PostAsJsonAsync("/api/CierreCaja/cerrar", new { version = actual.GetProperty("version").GetInt32(), efectivoContado = 5600.10m });
     }
 
     [Fact]
@@ -171,6 +171,7 @@ public class VentasTests : IDisposable
         Assert.Equal(400, cierre.GetProperty("montoTarjeta").GetDecimal());
         Assert.Equal(600, cierre.GetProperty("montoSinpe").GetDecimal());
         Assert.Equal(5000, cierre.GetProperty("montoApertura").GetDecimal());
+        Assert.Equal(5600.10m, cierre.GetProperty("efectivoContado").GetDecimal()); // Faltan 100
         Assert.Equal(2, cierre.GetProperty("totalTiquetes").GetInt32());
 
         // Solo aparece el turno cerrado; el del cajero sigue abierto
@@ -188,7 +189,7 @@ public class VentasTests : IDisposable
             HttpStatusCode.Conflict, "Ya tiene");
 
         await Json(await Vender(c, Venta(1200, Linea(2, 1))));
-        await Rechazada(await c.PostAsJsonAsync("/api/CierreCaja/cerrar", new { version = 0 }),
+        await Rechazada(await c.PostAsJsonAsync("/api/CierreCaja/cerrar", new { version = 0, efectivoContado = 0 }),
             HttpStatusCode.Conflict, "cambiaron");
         await Json(await Cerrar(c));
 
@@ -196,6 +197,16 @@ public class VentasTests : IDisposable
         await Json(await c.PostAsJsonAsync("/api/CierreCaja/abrir", new { montoApertura = 100 }));
         var nueva = await c.GetFromJsonAsync<JsonElement>("/api/CierreCaja/actual");
         Assert.Equal(0, nueva.GetProperty("total").GetDecimal());
+    }
+
+    [Fact]
+    public async Task Cerrar_la_propia_caja_exige_el_efectivo_contado()
+    {
+        var c = await ConCaja("cajero");
+        await Rechazada(await c.PostAsJsonAsync("/api/CierreCaja/cerrar", new { version = 0 }), HttpStatusCode.BadRequest, "efectivo contado");
+        await Rechazada(await c.PostAsJsonAsync("/api/CierreCaja/cerrar", new { version = 0, efectivoContado = -1 }),
+            HttpStatusCode.BadRequest, "no es válido");
+        Assert.Equal(HttpStatusCode.OK, (await c.GetAsync("/api/CierreCaja/actual")).StatusCode);
     }
 
     [Theory]

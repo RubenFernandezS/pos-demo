@@ -101,4 +101,35 @@ public class CatalogoTests : IDisposable
         p = await c.GetFromJsonAsync<JsonElement>("/api/Products/listado?buscar=Pep");
         Assert.Equal(2, Assert.Single(p.GetProperty("items").EnumerateArray()).GetProperty("id").GetInt32());
     }
+
+    [Fact]
+    public async Task Existencias_bajas_segun_el_minimo_de_cada_producto()
+    {
+        var c = await _api.Como("jefe");
+        async Task<int[]> Bajas() => (await c.GetFromJsonAsync<JsonElement>("/api/Products/listado?bajas=true"))
+            .GetProperty("items").EnumerateArray().Select(p => p.GetProperty("id").GetInt32()).ToArray();
+
+        // Los dos activos tienen 5, igual al mínimo por defecto; el inactivo no cuenta
+        Assert.Equal(new[] { 1, 2 }, await Bajas());
+
+        var datos = new { name = "Cono", description = "d", price = 600, cost = 400, stock = 5, stockAnterior = 5, stockMinimo = 4, idCategory = 1, status = 1 };
+        (await c.PutAsJsonAsync("/api/Products/1", datos)).EnsureSuccessStatusCode();
+        Assert.Equal(new[] { 2 }, await Bajas());
+
+        // Sin el dato se conserva el que tenía
+        (await c.PutAsJsonAsync("/api/Products/1", Producto(5, 5))).EnsureSuccessStatusCode();
+        Assert.Equal(4, EnBase(1).StockMinimo);
+    }
+
+    [Fact]
+    public async Task Categorias_sin_nombres_repetidos()
+    {
+        var c = await _api.Como("jefe");
+        var nueva = await (await c.PostAsJsonAsync("/api/Category", new { name = " Bebidas " })).Content.ReadFromJsonAsync<Category>();
+        Assert.Equal("Bebidas", nueva!.Name);
+        await Rechazada(await c.PostAsJsonAsync("/api/Category", new { name = "HELADOS" }), HttpStatusCode.Conflict, "Ya existe");
+        await Rechazada(await c.PutAsJsonAsync($"/api/Category/{nueva.Id}", new { name = "helados" }), HttpStatusCode.Conflict, "Ya existe");
+        (await c.PutAsJsonAsync($"/api/Category/{nueva.Id}", new { name = "BEBIDAS" })).EnsureSuccessStatusCode();
+        (await c.DeleteAsync($"/api/Category/{nueva.Id}")).EnsureSuccessStatusCode();
+    }
 }

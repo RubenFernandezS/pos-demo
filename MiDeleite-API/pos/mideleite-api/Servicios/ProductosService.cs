@@ -60,6 +60,7 @@ namespace mideleite_api.Servicios
             producto.Description = dto.Description!;
             producto.Price = dto.Price;
             producto.Cost = dto.Cost;
+            producto.StockMinimo = dto.StockMinimo ?? producto.StockMinimo;
             producto.IdCategory = dto.IdCategory;
             producto.Status = dto.Status;
         }

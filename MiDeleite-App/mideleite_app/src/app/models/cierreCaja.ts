@@ -8,6 +8,7 @@ export interface CierreCaja {
   montoSinpe: number;
   totalTiquetes: number;
   montoApertura: number;
+  efectivoContado?: number | null; // Vacío si no se contó
   version: number;
   cajero?: string | null;
   cajeroCierre?: string | null; // Quien la cerró

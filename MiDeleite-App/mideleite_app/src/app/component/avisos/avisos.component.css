@@ -1,7 +1,7 @@
 .avisos {
   position: fixed;
-  top: 68px;
-  right: 1rem;
+  bottom: 1rem; /* Donde no hay botones de acción que tapar */
+  left: 1rem;
   z-index: 1100; /* Por encima de los modales de Bootstrap */
   display: grid;
   gap: 0.5rem;

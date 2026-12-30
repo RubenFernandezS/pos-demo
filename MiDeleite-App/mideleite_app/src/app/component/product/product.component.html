@@ -31,6 +31,21 @@
           <i class="bi bi-search"></i> Buscar
         </button>
       </div>
+      @if (isAdmin) {
+        <div class="col-auto">
+          <input
+            type="checkbox"
+            class="btn-check"
+            id="soloBajas"
+            name="soloBajas"
+            [(ngModel)]="soloBajas"
+            (ngModelChange)="loadProducts(1)"
+            />
+          <label class="btn btn-outline-danger" for="soloBajas">
+            Existencias bajas ({{ bajas() }})
+          </label>
+        </div>
+      }
     </form>
 
     @if (error) {
@@ -50,7 +65,7 @@
 
     @if (!loading && products.items.length === 0) {
       <div class="alert alert-info">
-        No se encontraron productos.
+        {{ soloBajas ? "Ningún producto tiene existencias bajas." : "No se encontraron productos." }}
       </div>
     }
 
@@ -64,7 +79,7 @@
               <th>Descripción</th>
               <th>Precio</th>
               <th>Costo</th>
-              <th>Stock</th>
+              <th>Existencias</th>
               <th>Categoría</th>
               <th>Estado</th>
               @if (isAdmin) {
@@ -80,7 +95,14 @@
                 <td>{{ product.description }}</td>
                 <td>{{ product.price | currency : "CRC" : "₡" }}</td>
                 <td>{{ product.cost | currency : "CRC" : "₡" }}</td>
-                <td>{{ product.stock }}</td>
+                <td>
+                  {{ product.stock }}
+                  @if (esBaja(product)) {
+                    <span class="badge text-bg-danger ms-1">
+                      {{ product.stock > 0 ? "Bajas" : "Agotado" }}
+                    </span>
+                  }
+                </td>
                 <td>{{ getCategoryName(product.idCategory) }}</td>
                 <td>
                   <span
@@ -290,7 +312,7 @@
 
                   <div class="row">
                     <div class="col-md-6 mb-3">
-                      <label for="stock" class="form-label">Stock *</label>
+                      <label for="stock" class="form-label">Existencias *</label>
                       <input
                         type="number"
                         class="form-control"
@@ -307,12 +329,12 @@
                             >
                             @if (stock.errors?.['required']) {
                               <div>
-                                El stock es requerido
+                                Las existencias son requeridas
                               </div>
                             }
                             @if (stock.errors?.['min']) {
                               <div>
-                                El stock debe ser mayor o igual a 0
+                                Las existencias deben ser 0 o más
                               </div>
                             }
                           </div>
@@ -352,6 +374,27 @@
                           </div>
                         }
                       </div>
+                    </div>
+
+                    <div class="mb-3">
+                      <label for="stockMinimo" class="form-label">Avisar cuando queden *</label>
+                      <input
+                        type="number"
+                        class="form-control"
+                        id="stockMinimo"
+                        name="stockMinimo"
+                        [(ngModel)]="currentProduct.stockMinimo"
+                        required
+                        min="0"
+                        aria-describedby="stockMinimoAyuda"
+                        #stockMinimo="ngModel"
+                        />
+                      <div id="stockMinimoAyuda" class="form-text">
+                        Con esta cantidad o menos, el producto aparece en existencias bajas.
+                      </div>
+                      @if (stockMinimo.invalid && (stockMinimo.dirty || stockMinimo.touched)) {
+                        <div class="text-danger">Escriba un número de 0 en adelante</div>
+                      }
                     </div>
 
                     <div class="mb-3">

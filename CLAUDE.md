@@ -48,7 +48,7 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 
 - Las ventas y la caja se modifican solo desde `mideleite-api/Servicios` (`VentasService`, `CajaService`), que usan `ApplicationDbContext` directamente. Rechazan con `ReglaNegocioException`, que un filtro convierte en 400/404/409 con `message` para mostrar al usuario.
 - `ConsultasService` hace los listados por páginas (`PaginaDTO<T>`, máximo 100 por página) y los reportes. Recibe días de Costa Rica y los convierte a UTC. Los nombres para mostrar (`Bill.Cliente`, `Concept.Producto`...) son propiedades `[NotMapped]` que llena este servicio.
-- `ProductosService` guarda los productos. `Stock` solo cambia si el usuario lo modificó en el formulario (`StockAnterior` es el valor que veía); si las ventas lo cambiaron mientras tanto, responde 409.
+- `ProductosService` guarda los productos. `Stock` solo cambia si el usuario lo modificó en el formulario (`StockAnterior` es el valor que veía); si las ventas lo cambiaron mientras tanto, responde 409. `StockMinimo` (5 por defecto) define las existencias bajas: `GET /Products/listado?bajas=true`, y el contador del menú que ve el administrador (`ProductService.existenciasBajas`).
 - El resto de controladores usa `IContenedorTrabajo` (unidad de trabajo): un repositorio por entidad y un único `Save()`. Una entidad nueva requiere `DbSet` en `ApplicationDbContext`, repositorio con su interfaz y propiedad en `ContenedorTrabajo` y su interfaz.
 - La entrada se recibe en DTO con validación (`ProductoSaveDTO`, `ClienteSaveDTO`, `UserSaveDTO`...). La salida son las entidades EF, salvo en usuarios (`UserInfoDTO`, sin contraseña).
 - Los errores usan el código HTTP real con `{ success: false, message }`, incluidos los de validación. En la App, `mensajeError` (`utils/http.ts`) obtiene el texto para mostrar. Algunos endpoints envuelven también el éxito en `Response<T>`.
@@ -69,6 +69,7 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 **Flujo de venta y caja:**
 - `POST /Bills` recibe productos, cantidades y pagos (`VentaDTO`). El servidor pone precios y total, exige que los pagos sumen el total, descuenta `Stock` y guarda todo en una transacción. `ClaveVenta` identifica el cobro: repetirlo devuelve la misma factura.
 - Cada usuario tiene como máximo una caja abierta (`CierresCaja` con `HoraCierre` nula; lo garantiza el índice único de `AbiertaPor`) y no se vende sin ella. `Version` cambia con cada venta o anulación, y el cierre se rechaza si no coincide con el resumen que vio el usuario.
+- Cerrar la caja propia exige `EfectivoContado`; al cerrar la de otro es opcional. La diferencia (contado − ventas en efectivo − apertura) no se guarda: se calcula al mostrarla.
 - El administrador puede cerrar la caja de otro usuario (`POST /CierreCaja/{id}/cerrar`, en Reportes > Cierres); `IdUserCierre` guarda quién la cerró.
 - Anular exige motivo y devuelve inventario; activar lo vuelve a descontar. Las facturas sin `IdCaja` son anteriores a este flujo y no mueven inventario. Un cierre ya hecho no se recalcula.
 - `Reintentos.Ejecutar` repite la operación ante conflictos. Guardar siempre en el orden caja → productos → factura: otro orden produce bloqueos mutuos en MySQL que las pruebas en memoria no detectan.
@@ -78,10 +79,8 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 
 ## Problemas conocidos
 
-Las fases 1 (acceso seguro), 2 (ventas y caja) y 3 (errores y rendimiento) están terminadas. No tomar estos comportamientos como intencionales ni copiarlos.
+Las fases 1 (acceso seguro), 2 (ventas y caja), 3 (errores y rendimiento) y 4 (interfaz, categorías, efectivo contado y existencias bajas) están terminadas. No tomar estos comportamientos como intencionales ni copiarlos.
 
 - El punto de venta carga todos los productos y clientes.
 - Los números de referencia de tarjeta y SINPE se guardan como `int`: no admiten más de 9 dígitos seguros, letras ni ceros a la izquierda.
 - Los datos del negocio están escritos y repetidos en las plantillas de tiquete.
-
-Fase 4, en curso. Hecho: punto de venta, cobro y avisos. Pendiente: pantalla de categorías, efectivo contado al cerrar caja y alerta de existencias bajas.

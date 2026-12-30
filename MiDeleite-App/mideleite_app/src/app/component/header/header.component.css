@@ -77,3 +77,34 @@
 .navbar-brand img {
   border-radius: 50%;
 }
+
+.bajas {
+  min-width: 24px;
+  margin-left: 0.5rem;
+  padding: 0 0.375rem;
+  border-radius: 12px;
+  background: #ffd6d2;
+  color: #8c1d18;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: center;
+}
+
+.nav-link,
+.logout {
+  white-space: nowrap;
+}
+
+/* Tableta horizontal: todo el menú cabe en una línea */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .nav-link {
+    margin: 0;
+    padding: 0 0.625rem !important;
+    font-size: 1rem;
+  }
+
+  .user-name {
+    display: none;
+  }
+}

@@ -24,7 +24,11 @@ import { DialogoService } from 'src/app/services/dialogo.service';
             <input
               id="dialogoTexto"
               class="form-control"
-              maxlength="200"
+              [type]="pregunta.numero ? 'number' : 'text'"
+              [attr.inputmode]="pregunta.numero ? 'decimal' : null"
+              [attr.min]="pregunta.numero ? 0 : null"
+              [attr.step]="pregunta.numero ? 0.01 : null"
+              [attr.maxlength]="pregunta.maximo ?? 200"
               autocomplete="off"
               autofocus
               [value]="texto()"
@@ -44,7 +48,7 @@ import { DialogoService } from 'src/app/services/dialogo.service';
               class="btn"
               [class.btn-danger]="pregunta.peligro"
               [class.btn-primary]="!pregunta.peligro"
-              [disabled]="!!pregunta.campo && !texto().trim()"
+              [disabled]="!!pregunta.campo && !pregunta.opcional && !texto().trim()"
               >
               {{ pregunta.accion }}
             </button>
@@ -67,8 +71,9 @@ export class DialogoComponent {
     // Tras pintar el contenido, para que el foco inicial caiga en él
     afterRenderEffect(() => {
       const dialogo = this.dialogo().nativeElement;
-      if (this.servicio.pregunta()) {
-        this.texto.set('');
+      const pregunta = this.servicio.pregunta();
+      if (pregunta) {
+        this.texto.set(pregunta.valor ?? '');
         if (!dialogo.open) dialogo.showModal();
       } else if (dialogo.open) {
         dialogo.close();

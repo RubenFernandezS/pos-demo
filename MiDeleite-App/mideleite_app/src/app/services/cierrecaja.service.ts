@@ -26,9 +26,16 @@ export class CierrecajaService {
     return this.http.get<CierreCaja[]>(this.url + '/abiertas');
   }
 
-  /** Cierra la caja de otro usuario (solo administrador). */
-  cerrarOtra(id: number, version: number): Observable<CierreCaja> {
-    return this.http.post<CierreCaja>(`${this.url}/${id}/cerrar`, { version });
+  /** Cierra la caja de otro usuario (solo administrador), contada o no. */
+  cerrarOtra(
+    id: number,
+    version: number,
+    efectivoContado: number | null
+  ): Observable<CierreCaja> {
+    return this.http.post<CierreCaja>(`${this.url}/${id}/cerrar`, {
+      version,
+      efectivoContado,
+    });
   }
 
   /** Caja abierta del usuario con sus totales, o null si no tiene. */
@@ -41,7 +48,10 @@ export class CierrecajaService {
   }
 
   /** version: la del resumen que revisó el usuario. */
-  cerrar(version: number): Observable<CierreCaja> {
-    return this.http.post<CierreCaja>(this.url + '/cerrar', { version });
+  cerrar(version: number, efectivoContado: number): Observable<CierreCaja> {
+    return this.http.post<CierreCaja>(this.url + '/cerrar', {
+      version,
+      efectivoContado,
+    });
   }
 }

@@ -16,6 +16,9 @@ namespace MiDeleite.Models
         public decimal MontoSinpe { get; set; }
         public int TotalTiquetes { get; set; }
         public decimal MontoApertura { get; set; }
+        // Lo que se contó al cerrar. Vacío en cierres antiguos o si el administrador
+        // cerró la caja de otro sin contarla.
+        public decimal? EfectivoContado { get; set; }
 
         // Igual a IdUser mientras está abierta y nulo al cerrar. Su índice único
         // impide que un usuario tenga dos cajas abiertas.

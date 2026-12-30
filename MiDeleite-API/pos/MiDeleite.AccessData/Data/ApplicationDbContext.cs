@@ -88,6 +88,7 @@ namespace MiDeleite.AccessData.Data
                 e.Property(c => c.MontoTarjeta).HasPrecision(18, 2);
                 e.Property(c => c.MontoSinpe).HasPrecision(18, 2);
                 e.Property(c => c.MontoApertura).HasPrecision(18, 2);
+                e.Property(c => c.EfectivoContado).HasPrecision(18, 2);
                 e.Property(c => c.IdUser).HasMaxLength(10);
                 e.Property(c => c.AbiertaPor).HasMaxLength(10);
                 e.Property(c => c.Version).IsConcurrencyToken();
