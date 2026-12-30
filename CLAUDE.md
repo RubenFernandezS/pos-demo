@@ -56,6 +56,8 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 
 **Acceso:** los roles son `admin` y `user` (cajero), en `Custom/Roles.cs`. El JWT lleva el rol y `OnTokenValidated` (`Program.cs`) comprueba en la base, en cada petición, que el usuario siga activo y con el mismo rol. Lo reservado al administrador lleva `[Authorize(Roles = Roles.Admin)]` en la API; `AuthGuard` (`data.roles`) y los botones ocultos en la App son solo presentación. Hoy un cajero puede editar y desactivar clientes. `JwtInterceptor` cierra la sesión ante un 401; la sesión se guarda en `sessionStorage`.
 
+**Versiones:** .NET 10 con EF Core 9, porque Pomelo no tiene versión para EF Core 10: no subir los paquetes `Microsoft.EntityFrameworkCore.*` ni `dotnet-ef` a la 10 sin cambiar de proveedor. En consultas EF, usar `Contains` sobre `List<T>`, no sobre arreglos (C# 14 los resuelve de otra forma y EF 9 puede fallar).
+
 **Pruebas:** `ApiFactory` levanta la API completa con EF InMemory, sin MySQL ni secretos. InMemory no aplica claves foráneas ni transacciones reales, así que lo que dependa de ellas debe probarse contra un MySQL local.
 
 **App** (Angular 16, NgModules, Bootstrap 5): un componente por pantalla en `src/app/component` y un servicio HTTP por recurso en `src/app/services`.
@@ -74,7 +76,7 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 
 Las fases 1 (acceso seguro), 2 (ventas y caja) y 3 (errores y rendimiento) están terminadas. No tomar estos comportamientos como intencionales ni copiarlos.
 
-Mantenimiento pendiente: actualizar Angular y .NET.
+Mantenimiento pendiente: actualizar Angular.
 
 - El punto de venta carga todos los productos y clientes, y abre siempre en la categoría 1.
 

@@ -1,6 +1,6 @@
 # MiDeleite-API
 
-API del punto de venta (ASP.NET Core 8, EF Core, MySQL 8).
+API del punto de venta (ASP.NET Core 10, EF Core 9, MySQL 8).
 
 ## Secretos
 
