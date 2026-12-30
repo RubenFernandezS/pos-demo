@@ -7,10 +7,13 @@ import { BillService } from '../../services/bill.service';
 import { ConceptService } from '../../services/concept.service';
 import { Response } from 'src/app/models/response';
 import { AuthService } from 'src/app/services/auth.service';
+import { AvisosService } from 'src/app/services/avisos.service';
+import { DialogoService } from 'src/app/services/dialogo.service';
 import { exportarFacturas } from 'src/app/utils/excel';
 import { diaCR, haceUnMesCR } from 'src/app/utils/fecha';
 import { escaparHtml } from 'src/app/utils/html';
 import { mensajeError } from 'src/app/utils/http';
+import { imprimirHtml } from 'src/app/utils/imprimir';
 
 declare var bootstrap: any;
 
@@ -46,7 +49,9 @@ export class BillingComponent implements OnInit {
   constructor(
     private billService: BillService,
     private conceptService: ConceptService,
-    private authService: AuthService
+    private authService: AuthService,
+    private avisos: AvisosService,
+    private dialogo: DialogoService
   ) {
     //this.userrole = authService.userData.role;
     this.userrole = authService.userData?.role || '';
@@ -140,48 +145,13 @@ export class BillingComponent implements OnInit {
   }
 
   // Método para imprimir el ticket
-  private printTicket(bill: Bill): void {
-    const ticketContent = this.generateTicketHTML(bill);
-
-    // Crear un iframe oculto para la impresión
-    const printIframe = document.createElement('iframe');
-    printIframe.style.position = 'absolute';
-    printIframe.style.top = '-9999px';
-    printIframe.style.left = '-9999px';
-    document.body.appendChild(printIframe);
-
-    // Escribir el contenido del ticket en el iframe
-    const iframeDoc =
-      printIframe.contentDocument || printIframe.contentWindow?.document;
-    if (iframeDoc) {
-      iframeDoc.open();
-      iframeDoc.write(ticketContent);
-      iframeDoc.close();
-
-      // Esperar a que se carguen los estilos e imágenes
-      setTimeout(() => {
-        try {
-          // Imprimir el contenido del iframe
-          printIframe.contentWindow?.print();
-
-          // Eliminar el iframe después de la impresión
-          setTimeout(() => {
-            document.body.removeChild(printIframe);
-
-            // Cerrar el modal si está abierto
-            if (
-              this.viewModal &&
-              this.viewModal._element.classList.contains('show')
-            ) {
-              this.viewModal.hide();
-            }
-          }, 1000);
-        } catch (error) {
-          console.error('Error al imprimir', error);
-          alert('Error al imprimir el ticket');
-          document.body.removeChild(printIframe);
-        }
-      }, 500);
+  private async printTicket(bill: Bill): Promise<void> {
+    try {
+      await imprimirHtml(this.generateTicketHTML(bill));
+      this.viewModal.hide();
+    } catch (error) {
+      console.error('Error al imprimir', error);
+      this.avisos.error('No se pudo imprimir el tiquete');
     }
   }
 
@@ -360,16 +330,27 @@ export class BillingComponent implements OnInit {
   }
 
   // Anular pide el motivo; activar, solo confirmación
-  confirmChangeStatus(bill: Bill): void {
+  async confirmChangeStatus(bill: Bill): Promise<void> {
     if (bill.status === 1) {
-      const motivo = prompt(`Motivo para anular la factura #${bill.id}:`);
-      if (motivo === null) return;
-      if (!motivo.trim()) {
-        alert('Debe indicar el motivo de la anulación');
-        return;
-      }
-      this.changeStatus(this.billService.anular(bill.id, motivo));
-    } else if (confirm(`¿Está seguro que desea activar la factura #${bill.id}?`)) {
+      const motivo = await this.dialogo.pedirTexto({
+        titulo: `Anular la factura #${bill.id}`,
+        mensaje: bill.idCaja
+          ? 'Los productos vuelven al inventario.'
+          : undefined,
+        campo: 'Motivo de la anulación',
+        accion: 'Anular factura',
+        peligro: true,
+      });
+      if (motivo) this.changeStatus(this.billService.anular(bill.id, motivo));
+    } else if (
+      await this.dialogo.confirmar({
+        titulo: `Activar la factura #${bill.id}`,
+        mensaje: bill.idCaja
+          ? 'Los productos se descuentan otra vez del inventario.'
+          : undefined,
+        accion: 'Activar factura',
+      })
+    ) {
       this.changeStatus(this.billService.activar(bill.id));
     }
   }
@@ -380,7 +361,7 @@ export class BillingComponent implements OnInit {
     peticion.subscribe({
       next: (response) => {
         this.loading = false;
-        alert(response.message);
+        this.avisos.exito(response.message);
         this.loadBills(); // Recargar la lista de facturas
       },
       error: (err) => {

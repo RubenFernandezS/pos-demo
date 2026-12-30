@@ -1,5 +1,6 @@
 import { Component, ElementRef, ViewChild } from '@angular/core';
 import { User } from 'src/app/models/user';
+import { DialogoService } from 'src/app/services/dialogo.service';
 import { mensajeError } from 'src/app/utils/http';
 import { UserService } from 'src/app/services/user.service';
 
@@ -26,7 +27,10 @@ export class UserComponent {
   userModal: any;
   @ViewChild('userFormModal') userFormModal!: ElementRef;
 
-  constructor(private userService: UserService) {}
+  constructor(
+    private userService: UserService,
+    private dialogo: DialogoService
+  ) {}
 
   ngOnInit(): void {
     this.loadUsers();
@@ -102,7 +106,15 @@ export class UserComponent {
     });
   }
 
-  deleteUser(user: User): void {
+  async deleteUser(user: User): Promise<void> {
+    const activo = user.status === 1;
+    const confirmado = await this.dialogo.confirmar({
+      titulo: `${activo ? 'Desactivar' : 'Activar'} el usuario ${user.name}`,
+      accion: activo ? 'Desactivar' : 'Activar',
+      peligro: activo,
+    });
+    if (!confirmado) return;
+
     this.userService.changeStatus(user).subscribe({
       next: () => {
         this.loadUsers();

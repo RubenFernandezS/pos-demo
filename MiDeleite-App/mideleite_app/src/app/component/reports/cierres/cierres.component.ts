@@ -5,6 +5,7 @@ import { paginaVacia } from 'src/app/models/pagina';
 import { AuthService } from 'src/app/services/auth.service';
 import { CierrecajaService } from 'src/app/services/cierrecaja.service';
 import { diaCR } from 'src/app/utils/fecha';
+import { DialogoService } from 'src/app/services/dialogo.service';
 import { mensajeError } from 'src/app/utils/http';
 
 @Component({
@@ -29,7 +30,8 @@ export class CierresComponent implements OnInit {
 
   constructor(
     private cierreCajaService: CierrecajaService,
-    private authService: AuthService
+    private authService: AuthService,
+    private dialogo: DialogoService
   ) {}
 
   ngOnInit(): void {
@@ -75,12 +77,13 @@ export class CierresComponent implements OnInit {
     });
   }
 
-  cerrarAbierta(caja: CierreCaja): void {
+  async cerrarAbierta(caja: CierreCaja): Promise<void> {
     const efectivo = (caja.montoEfectivo + caja.montoApertura).toFixed(2);
-    const confirmado = confirm(
-      `¿Cerrar la caja de ${caja.cajero || 'otro usuario'}?\n` +
-        `Tiquetes: ${caja.totalTiquetes}. Efectivo esperado: ₡${efectivo}`
-    );
+    const confirmado = await this.dialogo.confirmar({
+      titulo: `Cerrar la caja de ${caja.cajero || 'otro usuario'}`,
+      mensaje: `Tiquetes: ${caja.totalTiquetes}. Efectivo esperado: ₡${efectivo}`,
+      accion: 'Cerrar caja',
+    });
     if (!confirmado || this.cerrando) return;
 
     this.cerrando = true;

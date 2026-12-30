@@ -17,9 +17,18 @@ import { Client } from 'src/app/models/client';
 import { CierrecajaService } from 'src/app/services/cierrecaja.service';
 import { CierreCaja } from 'src/app/models/cierreCaja';
 import { escaparHtml } from 'src/app/utils/html';
+import { AvisosService } from 'src/app/services/avisos.service';
 import { mensajeError } from 'src/app/utils/http';
+import { imprimirHtml } from 'src/app/utils/imprimir';
+import { normalizar } from 'src/app/utils/texto';
 
 declare var bootstrap: any;
+
+type Metodo = 'efectivo' | 'tarjeta' | 'sinpe' | 'dividido';
+
+const SABORES = 6; // Colores de categoría definidos en pos.component.css
+const POCAS_EXISTENCIAS = 5;
+const MAX_REFERENCIA = 2147483647; // La API las guarda como entero
 
 const redondear = (monto: number) => Math.round(monto * 100) / 100;
 
@@ -34,23 +43,33 @@ export class PosComponent implements OnInit {
   public lstProduct: Product[] = [];
   public lstClient: Client[] = [];
   public lstProductFilter: Product[] = [];
+  public categoria: number = 0; // 0 = todas
+  public buscar: string = '';
   public concepts: Concept[] = [];
   public client: Client = this.resetClient();
   public selectedClientId: number = 1;
   public newClient: Client = this.resetClient(); // El del formulario
   public guardandoCliente: boolean = false;
-  //private cierreCaja: CierreCaja = this.initCierreCaja();
   public horaApertura: Date = new Date();
-  public fecha: string = '';
   public bill: Bill | null = null; // Última factura cobrada
   public procesando: boolean = false;
+  public imprimiendo: boolean = false;
   // Identifica este cobro: si se reintenta, el servidor no lo duplica
   private claveVenta: string | null = null;
 
   public total: number = 0;
-  public cambio: number = 0;
-  public referenciaTarjeta: number = 0;
-  public referenciaSinpe: number = 0;
+  public readonly metodos: { id: Metodo; nombre: string; icono: string }[] = [
+    { id: 'efectivo', nombre: 'Efectivo', icono: 'bi-cash-coin' },
+    { id: 'tarjeta', nombre: 'Tarjeta', icono: 'bi-credit-card' },
+    { id: 'sinpe', nombre: 'SINPE', icono: 'bi-phone' },
+    { id: 'dividido', nombre: 'Dividido', icono: 'bi-layout-split' },
+  ];
+  public readonly billetes = [1000, 2000, 5000, 10000, 20000];
+  public metodo: Metodo = 'efectivo';
+  public recibido: number | null = 0; // Efectivo que entrega el cliente
+  private contandoBilletes: boolean = false;
+  public referenciaTarjeta: number | null = null;
+  public referenciaSinpe: number | null = null;
   public montoEfectivo: number = 0;
   public montoTarjeta: number = 0;
   public montoSinpe: number = 0;
@@ -58,11 +77,8 @@ export class PosComponent implements OnInit {
   public montoApertura: number = 0; // Nuevo campo para el monto de apertura
 
   public caja: boolean = false;
-  public efectivo: boolean = true;
-  public tarjeta: boolean = false;
-  public sinpe: boolean = false;
-  public dividirMonto: boolean = false;
-  public sale: boolean = false;
+  public cajaConsultada: boolean = false;
+  public abriendoCaja: boolean = false;
 
   public fechaHoraCierre: Date = new Date(); // Para almacenar la hora de cierre
   public cantidadTickets: number = 0; // Cantidad de tickets en el período
@@ -90,7 +106,8 @@ export class PosComponent implements OnInit {
     private productServices: ProductService,
     private clientServices: ClientService,
     private billServices: BillService,
-    private cierreCajaServices: CierrecajaService
+    private cierreCajaServices: CierrecajaService,
+    private avisos: AvisosService
   ) {}
 
   ngOnInit() {
@@ -107,6 +124,7 @@ export class PosComponent implements OnInit {
   private loadCaja(): void {
     this.cierreCajaServices.actual().subscribe({
       next: (caja) => {
+        this.cajaConsultada = true;
         this.caja = caja !== null;
         if (caja) this.setCaja(caja);
       },
@@ -126,7 +144,7 @@ export class PosComponent implements OnInit {
   }
 
   private showError(contexto: string, err: any): void {
-    alert(mensajeError(err, contexto));
+    this.avisos.error(mensajeError(err, contexto));
   }
 
   ngAfterViewInit() {
@@ -140,6 +158,18 @@ export class PosComponent implements OnInit {
       this.cierreCajaModalRef.nativeElement
     );
 
+    // Al abrir, el cursor queda en el primer dato que hay que escribir
+    this.billFormModal.nativeElement.addEventListener('shown.bs.modal', () =>
+      this.billFormModal.nativeElement.querySelector('#recibido')?.select()
+    );
+    this.abrirCajaModalRef.nativeElement.addEventListener(
+      'shown.bs.modal',
+      () =>
+        this.abrirCajaModalRef.nativeElement
+          .querySelector('#montoApertura')
+          ?.select()
+    );
+
     // La venta ya está cobrada: al cerrar el aviso, de la forma que sea, se
     // vacía el carrito para no cobrarla otra vez
     this.printConfirmModal.nativeElement.addEventListener(
@@ -149,12 +179,29 @@ export class PosComponent implements OnInit {
   }
 
   public openBillModal(): void {
-    // Inicializar con el total en efectivo
-    this.montoEfectivo = this.total;
+    this.metodo = 'efectivo';
+    this.montoEfectivo = 0;
     this.montoTarjeta = 0;
     this.montoSinpe = 0;
-    this.cambio = this.total; // Inicializar el cambio con el total
+    this.referenciaTarjeta = null;
+    this.referenciaSinpe = null;
+    this.montoExacto();
     this.billModal.show();
+  }
+
+  public montoExacto(): void {
+    this.recibido = this.total;
+    this.contandoBilletes = false;
+  }
+
+  // El primer billete reemplaza el monto; los siguientes se suman
+  public agregarBillete(valor: number): void {
+    this.recibido = (this.contandoBilletes ? this.recibido ?? 0 : 0) + valor;
+    this.contandoBilletes = true;
+  }
+
+  public get vuelto(): number {
+    return redondear((this.recibido ?? 0) - this.total);
   }
 
   // Método para mostrar el modal de apertura de caja
@@ -170,7 +217,7 @@ export class PosComponent implements OnInit {
 
   private getCategory() {
     this.categoryServices.get().subscribe({
-      next: (c) => (this.lstCategory = c),
+      next: (c) => (this.lstCategory = c.sort((a, b) => a.id - b.id)),
       error: this.loadError('Error al cargar las categorías'),
     });
   }
@@ -179,7 +226,7 @@ export class PosComponent implements OnInit {
     this.productServices.get().subscribe({
       next: (p) => {
         this.lstProduct = p.filter((prod) => prod.status === 1);
-        this.filter(1);
+        this.filtrar();
       },
       error: this.loadError('Error al cargar los productos'),
     });
@@ -204,8 +251,8 @@ export class PosComponent implements OnInit {
       montoEfectivo: this.montoEfectivo,
       montoTarjeta: this.montoTarjeta,
       montoSinpe: this.montoSinpe,
-      noReferenciaTarjeta: this.referenciaTarjeta || 0,
-      noReferenciaSinpe: this.referenciaSinpe || 0,
+      noReferenciaTarjeta: (this.montoTarjeta && this.referenciaTarjeta) || 0,
+      noReferenciaSinpe: (this.montoSinpe && this.referenciaSinpe) || 0,
     };
   }
 
@@ -224,29 +271,67 @@ export class PosComponent implements OnInit {
     }
   }
 
-  public filter(id: number) {
-    this.lstProductFilter = this.lstProduct.filter(
-      (p) => p.idCategory === id && p.status === 1
+  public elegirCategoria(id: number): void {
+    this.categoria = id;
+    this.buscar = '';
+    this.filtrar();
+  }
+
+  // Al escribir se busca en todas las categorías
+  public filtrar(): void {
+    const texto = normalizar(this.buscar);
+    this.lstProductFilter = this.lstProduct.filter((p) =>
+      texto
+        ? normalizar(p.name).includes(texto)
+        : this.categoria === 0 || p.idCategory === this.categoria
     );
   }
 
-  // Modificar para que realmente abra la caja después de cerrar el modal
+  public limpiarBusqueda(): void {
+    this.buscar = '';
+    this.filtrar();
+  }
+
+  // Enter agrega el producto cuando la búsqueda deja uno solo
+  public agregarEncontrado(): void {
+    const disponibles = this.lstProductFilter.filter((p) => p.stock > 0);
+    if (!this.buscar.trim() || disponibles.length !== 1) return;
+    this.addProductToBill(disponibles[0]);
+    this.limpiarBusqueda();
+  }
+
+  public sabor(idCategoria: number): string {
+    const i = this.lstCategory.findIndex((c) => c.id === idCategoria);
+    return 'sabor-' + (Math.max(i, 0) % SABORES);
+  }
+
+  public pocasExistencias(product: Product): boolean {
+    return product.stock > 0 && product.stock <= POCAS_EXISTENCIAS;
+  }
+
+  public enCuenta(idProduct: number): number {
+    return this.concepts.find((c) => c.idProduct === idProduct)?.quantity ?? 0;
+  }
+
+  public get cantidadArticulos(): number {
+    return this.concepts.reduce((suma, c) => suma + c.quantity, 0);
+  }
+
   public openCaja() {
-    // Validar que el monto sea un número positivo
-    if (this.montoApertura == null || this.montoApertura < 0) {
-      alert('El monto de apertura debe ser mayor o igual a 0');
+    if (this.abriendoCaja || this.montoApertura == null || this.montoApertura < 0) {
       return;
     }
 
+    this.abriendoCaja = true;
     this.cierreCajaServices.abrir(this.montoApertura).subscribe({
       next: (caja) => {
+        this.abriendoCaja = false;
         this.setCaja(caja);
         this.caja = true;
-        this.selectedClientId = 1;
-        this.client = this.resetClient();
         this.abrirCajaModal.hide();
       },
       error: (err) => {
+        this.abriendoCaja = false;
         this.showError('Error al abrir la caja', err);
         this.loadCaja();
       },
@@ -270,6 +355,11 @@ export class PosComponent implements OnInit {
   }
 
   public addProductToBill(product: Product) {
+    if (!this.caja) {
+      if (this.cajaConsultada) this.showOpenCajaModal();
+      return;
+    }
+
     // Buscar si el producto ya está en la factura
     const existingItem = this.concepts.find(
       (item) => item.idProduct === product.id
@@ -335,86 +425,78 @@ export class PosComponent implements OnInit {
     this.claveVenta = null; // Cambió el carrito: es otra venta
   }
 
-  public changeEfectivo() {
-    this.efectivo = true;
-    this.tarjeta = false;
-    this.sinpe = false;
-  }
-  public changeTarjeta() {
-    this.efectivo = false;
-    this.tarjeta = true;
-    this.sinpe = false;
-  }
-  public changeSinpe() {
-    this.efectivo = false;
-    this.tarjeta = false;
-    this.sinpe = true;
-  }
-
   public get montoFaltante(): number {
     return redondear(
       this.total - (this.montoEfectivo + this.montoSinpe + this.montoTarjeta)
     );
   }
 
-  // Método para actualizar el monto efectivo
-  public updateMontosEfectivo(event: any) {
-    const montoIngresado = parseFloat(event.target.value) || 0;
-    if (montoIngresado < 0) {
-      this.montoEfectivo = 0;
-    } else {
-      this.montoEfectivo = montoIngresado;
-    }
-    // No hay restricción de máximo, se mostrará en rojo si excede
+  // Al entrar en un campo numérico, lo que se escriba reemplaza el valor
+  public seleccionar(evento: Event): void {
+    (evento.target as HTMLInputElement).select();
   }
 
-  // Método para actualizar el monto Sinpe
-  public updateMontosSinpe(event: any) {
-    const montoIngresado = parseFloat(event.target.value) || 0;
-    if (montoIngresado < 0) {
-      this.montoSinpe = 0;
-    } else {
-      this.montoSinpe = montoIngresado;
-    }
-    // No hay restricción de máximo, se mostrará en rojo si excede
+  // Pone en un método lo que falta por asignar
+  public asignarResto(campo: 'montoEfectivo' | 'montoTarjeta' | 'montoSinpe') {
+    this[campo] = Math.max(0, redondear((this[campo] || 0) + this.montoFaltante));
   }
 
-  // Método para actualizar el monto Tarjeta
-  public updateMontosTarjeta(event: any) {
-    const montoIngresado = parseFloat(event.target.value) || 0;
-    if (montoIngresado < 0) {
-      this.montoTarjeta = 0;
-    } else {
-      this.montoTarjeta = montoIngresado;
+  // Por qué no se puede cobrar todavía, o null si todo está listo
+  public get faltaParaCobrar(): string | null {
+    // El servidor pudo rechazar el cobro porque otra caja vendió antes
+    if (!this.cantidadesValidas) return 'Corrija las cantidades en la cuenta';
+
+    const conTarjeta = this.metodo === 'tarjeta' || this.montoTarjeta > 0;
+    const conSinpe = this.metodo === 'sinpe' || this.montoSinpe > 0;
+
+    if (this.metodo === 'efectivo') {
+      return this.vuelto < 0 ? 'Lo recibido no cubre el total' : null;
     }
-    // No hay restricción de máximo, se mostrará en rojo si excede
+    if (this.metodo === 'dividido') {
+      const montos = [this.montoEfectivo, this.montoTarjeta, this.montoSinpe];
+      if (montos.some((m) => m < 0)) return 'Los montos no pueden ser negativos';
+      if (this.montoFaltante > 0) return 'Falta asignar parte del total';
+      if (this.montoFaltante < 0) return 'Los montos superan el total';
+    }
+    if (conTarjeta && !this.referenciaValida(this.referenciaTarjeta)) {
+      return 'Escriba el número de referencia de la tarjeta';
+    }
+    if (conSinpe && !this.referenciaValida(this.referenciaSinpe)) {
+      return 'Escriba el número de referencia del SINPE';
+    }
+    return null;
   }
 
-  // Método para obtener el color del monto por asignar
-  public getColorMontoFaltante(): string {
-    if (this.montoFaltante > 0) {
-      return 'green'; // Falta monto por asignar
-    } else if (this.montoFaltante < 0) {
-      return 'red'; // Se excedió el monto total
-    }
-    return 'black'; // Monto exacto
+  private referenciaValida(valor: number | null): boolean {
+    return (
+      Number.isInteger(valor) && valor! > 0 && valor! <= MAX_REFERENCIA
+    );
   }
 
-  // Método pay actualizado para validar que el monto sea correcto
+  public referenciaMuyLarga(valor: number | null): boolean {
+    return (valor ?? 0) > MAX_REFERENCIA;
+  }
+
+  // Al dejar "Dividido" se descartan los montos escritos
+  public elegirMetodo(metodo: Metodo): void {
+    this.metodo = metodo;
+    this.montoEfectivo = this.montoTarjeta = this.montoSinpe = 0;
+  }
+
   public pay() {
-    if (this.procesando) {
+    if (this.procesando || this.faltaParaCobrar) {
       return;
     }
 
-    // Ajustar los montos según el método de pago seleccionado cuando no se divide el monto
-    if (!this.dividirMonto) {
-      this.montoEfectivo = this.efectivo ? this.total : 0;
-      this.montoTarjeta = this.tarjeta ? this.total : 0;
-      this.montoSinpe = this.sinpe ? this.total : 0;
-    }
-
-    if (!this.validatePayment()) {
-      return;
+    if (this.metodo !== 'dividido') {
+      this.montoEfectivo = this.metodo === 'efectivo' ? this.total : 0;
+      this.montoTarjeta = this.metodo === 'tarjeta' ? this.total : 0;
+      this.montoSinpe = this.metodo === 'sinpe' ? this.total : 0;
+    } else {
+      // Un campo vacío llega como null
+      this.montoEfectivo ||= 0;
+      this.montoTarjeta ||= 0;
+      this.montoSinpe ||= 0;
     }
 
     this.procesando = true;
@@ -430,6 +512,7 @@ export class PosComponent implements OnInit {
       error: (err) => {
         // El carrito se conserva para corregir y reintentar
         this.procesando = false;
+        if (this.metodo !== 'dividido') this.elegirMetodo(this.metodo);
         this.showError('Error al guardar la Factura', err);
         this.getProduct();
         this.loadCaja(); // Un administrador pudo haberla cerrado
@@ -442,112 +525,13 @@ export class PosComponent implements OnInit {
   }
 
   private finishSale(): void {
-    this.clearBill();
-
-    this.sale = true;
-    setTimeout(() => {
-      this.sale = false;
-    }, 3000);
-  }
-
-  private clearBill(): void {
-    // Reiniciar lista de conceptos
     this.concepts = [];
     this.claveVenta = null;
-
-    // Reiniciar montos
     this.total = 0;
-    this.montoEfectivo = 0;
-    this.montoTarjeta = 0;
-    this.montoSinpe = 0;
-
-    // Reiniciar datos de pago
-    this.referenciaTarjeta = 0;
-    this.referenciaSinpe = 0;
-    this.cambio = 0;
-
-    // Reiniciar modo de pago
-    this.dividirMonto = false;
-    this.efectivo = true;
-    this.tarjeta = false;
-    this.sinpe = false;
-
-    this.getCategory();
-    this.getProduct();
-
     this.selectedClientId = 1;
     this.client = this.resetClient();
-  }
-
-  public validatePayment(): boolean {
-    if (
-      this.efectivo &&
-      !this.dividirMonto &&
-      !(this.cambio >= this.total)
-    ) {
-      alert('El monto recibido no cubre el total de la factura');
-      return false;
-    }
-
-    // Validar que no se esté excediendo el total
-    if (this.montoFaltante < 0) {
-      alert('El monto total ingresado excede el total de la factura');
-      return false;
-    }
-
-    // Validar que se haya asignado todo el monto
-    if (this.montoFaltante > 0) {
-      console.error('Aún falta monto por asignar');
-      alert('Debe asignar el monto total de la factura');
-      return false;
-    }
-
-    // Validar número de referencia de tarjeta si se usa ese método de pago
-    if (!this.dividirMonto && this.tarjeta) {
-      if (!this.referenciaTarjeta || this.referenciaTarjeta === 0) {
-        alert(
-          'Debe ingresar un número de referencia válido para el pago con tarjeta'
-        );
-        return false;
-      }
-    }
-
-    // Validar número de referencia de Sinpe si se usa ese método de pago
-    if (!this.dividirMonto && this.sinpe) {
-      if (!this.referenciaSinpe || this.referenciaSinpe === 0) {
-        alert(
-          'Debe ingresar un número de referencia válido para el pago con Sinpe'
-        );
-        return false;
-      }
-    }
-
-    // Validar números de referencia en pago dividido
-    if (this.dividirMonto) {
-      // Validar referencia de tarjeta si hay monto asignado
-      if (
-        this.montoTarjeta > 0 &&
-        (!this.referenciaTarjeta || this.referenciaTarjeta === 0)
-      ) {
-        alert(
-          'Debe ingresar un número de referencia válido para el pago con tarjeta'
-        );
-        return false;
-      }
-
-      // Validar referencia de Sinpe si hay monto asignado
-      if (
-        this.montoSinpe > 0 &&
-        (!this.referenciaSinpe || this.referenciaSinpe === 0)
-      ) {
-        alert(
-          'Debe ingresar un número de referencia válido para el pago con Sinpe'
-        );
-        return false;
-      }
-    }
-    // Si pasa todas las validaciones
-    return true;
+    this.getCategory();
+    this.getProduct();
   }
 
   resetClient(): Client {
@@ -591,44 +575,18 @@ export class PosComponent implements OnInit {
     });
   }
 
-  //Imprimir
-  public printTicket(): void {
-    const ticketContent = this.generateTicketHTML();
-
-    // Crear un iframe oculto para la impresión
-    const printIframe = document.createElement('iframe');
-    printIframe.style.position = 'absolute';
-    printIframe.style.top = '-9999px';
-    printIframe.style.left = '-9999px';
-    document.body.appendChild(printIframe);
-
-    // Escribir el contenido del ticket en el iframe
-    const iframeDoc =
-      printIframe.contentDocument || printIframe.contentWindow?.document;
-    if (iframeDoc) {
-      iframeDoc.open();
-      iframeDoc.write(ticketContent);
-      iframeDoc.close();
-
-      // Esperar a que se carguen los estilos e imágenes
-      setTimeout(() => {
-        try {
-          // Imprimir el contenido del iframe
-          printIframe.contentWindow?.print();
-
-          // Eliminar el iframe después de la impresión
-          setTimeout(() => {
-            document.body.removeChild(printIframe);
-
-            // Cerrar el modal y limpiar la factura
-            this.closeAndClear();
-          }, 1000);
-        } catch (error) {
-          console.error('Error al imprimir', error);
-          alert('Error al imprimir el ticket');
-          document.body.removeChild(printIframe);
-        }
-      }, 500);
+  // La venta ya está guardada: si la impresión falla, el aviso sigue abierto
+  public async printTicket(): Promise<void> {
+    if (this.imprimiendo) return;
+    this.imprimiendo = true;
+    try {
+      await imprimirHtml(this.generateTicketHTML());
+      this.closeAndClear();
+    } catch (error) {
+      console.error('Error al imprimir', error);
+      this.avisos.error('No se pudo imprimir el tiquete');
+    } finally {
+      this.imprimiendo = false;
     }
   }
 
@@ -754,7 +712,7 @@ export class PosComponent implements OnInit {
           <div style="font-weight: bold;">Forma de Pago:</div>
     `;
 
-    if (this.dividirMonto) {
+    if (this.metodo === 'dividido') {
       // Si el pago es dividido
       if (this.montoEfectivo > 0) {
         ticketHTML += `<div>Efectivo: ₡${this.montoEfectivo.toFixed(2)}</div>`;
@@ -769,18 +727,18 @@ export class PosComponent implements OnInit {
       }
     } else {
       // Si el pago es con un solo método
-      if (this.efectivo) {
+      if (this.metodo === 'efectivo') {
         ticketHTML += `
           <div>Efectivo</div>
-          <div>Monto: ₡${this.cambio.toFixed(2)}</div>
-          <div>Cambio: ₡${(this.cambio - this.total).toFixed(2)}</div>
+          <div>Monto: ₡${(this.recibido ?? 0).toFixed(2)}</div>
+          <div>Cambio: ₡${this.vuelto.toFixed(2)}</div>
         `;
-      } else if (this.tarjeta) {
+      } else if (this.metodo === 'tarjeta') {
         ticketHTML += `
           <div>Tarjeta</div>
           <div>Ref: ${this.referenciaTarjeta}</div>
         `;
-      } else if (this.sinpe) {
+      } else if (this.metodo === 'sinpe') {
         ticketHTML += `
           <div>Sinpe</div>
           <div>Ref: ${this.referenciaSinpe}</div>
@@ -826,6 +784,7 @@ export class PosComponent implements OnInit {
       next: () => {
         this.cierreCajaModal.hide();
         this.caja = false;
+        this.avisos.exito('Caja cerrada');
       },
       error: (err) => {
         // Si hubo ventas nuevas, se muestra el resumen actualizado
@@ -835,40 +794,16 @@ export class PosComponent implements OnInit {
     });
   }
 
-  // Método para imprimir el cierre de caja
-  public printCierreCaja(): void {
-    const ticketContent = this.generateCierreCajaHTML();
-
-    // Crear un iframe oculto para la impresión
-    const printIframe = document.createElement('iframe');
-    printIframe.style.position = 'absolute';
-    printIframe.style.top = '-9999px';
-    printIframe.style.left = '-9999px';
-    document.body.appendChild(printIframe);
-
-    // Escribir el contenido del ticket en el iframe
-    const iframeDoc =
-      printIframe.contentDocument || printIframe.contentWindow?.document;
-    if (iframeDoc) {
-      iframeDoc.open();
-      iframeDoc.write(ticketContent);
-      iframeDoc.close();
-
-      // Esperar a que se carguen los estilos e imágenes
-      setTimeout(() => {
-        try {
-          // Imprimir el contenido del iframe
-          printIframe.contentWindow?.print();
-
-          // Eliminar el iframe después de la impresión
-          setTimeout(() => {
-            document.body.removeChild(printIframe);
-          }, 1000);
-        } catch (error) {
-          alert('Error al imprimir el cierre de caja');
-          document.body.removeChild(printIframe);
-        }
-      }, 500);
+  public async printCierreCaja(): Promise<void> {
+    if (this.imprimiendo) return;
+    this.imprimiendo = true;
+    try {
+      await imprimirHtml(this.generateCierreCajaHTML());
+    } catch (error) {
+      console.error('Error al imprimir', error);
+      this.avisos.error('No se pudo imprimir el cierre de caja');
+    } finally {
+      this.imprimiendo = false;
     }
   }
 

@@ -1,1 +1,43 @@
-/* You can add global styles to this file, and also import other style files */
+/* Colores tomados del logo. Los sabores identifican categorías en el punto de venta. */
+:root {
+  --cacao: #3b2117;
+  --cacao-suave: #6f554a;
+  --azul: #0074ad;
+  --azul-oscuro: #00527a;
+  --azul-suave: #e4f4fb;
+  --hielo: #f1f8fc;
+  --borde: #cfe0ea;
+  --rojo: #b3261e;
+  --alto-cabecera: 60px;
+}
+
+body {
+  --bs-body-font-family: "Baloo 2 Variable", system-ui, sans-serif;
+  --bs-body-color: var(--cacao);
+  --bs-body-line-height: 1.4;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--azul);
+  --bs-btn-border-color: var(--azul);
+  --bs-btn-hover-bg: var(--azul-oscuro);
+  --bs-btn-hover-border-color: var(--azul-oscuro);
+  --bs-btn-active-bg: var(--azul-oscuro);
+  --bs-btn-active-border-color: var(--azul-oscuro);
+  --bs-btn-disabled-bg: var(--azul);
+  --bs-btn-disabled-border-color: var(--azul);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--azul);
+  --bs-btn-border-color: var(--azul);
+  --bs-btn-hover-bg: var(--azul);
+  --bs-btn-hover-border-color: var(--azul);
+  --bs-btn-active-bg: var(--azul-oscuro);
+  --bs-btn-active-border-color: var(--azul-oscuro);
+}
+
+:focus-visible {
+  outline: 3px solid var(--azul);
+  outline-offset: 2px;
+}

@@ -92,10 +92,19 @@
                       <i class="bi bi-pencil"></i>
                     </button>
                     <button
-                      class="btn btn-sm btn-danger"
-                      (click)="deleteClient(client)"
-                      >
-                      <i class="bi bi-trash"></i>
+                        class="btn btn-sm"
+                        [class.btn-danger]="client.status === 1"
+                        [class.btn-success]="client.status !== 1"
+                        [title]="client.status === 1 ? 'Desactivar' : 'Activar'"
+                        [attr.aria-label]="(client.status === 1 ? 'Desactivar ' : 'Activar ') + client.name"
+                        (click)="deleteClient(client)"
+                        >
+                        <i
+                          class="bi"
+                          [class.bi-slash-circle]="client.status === 1"
+                          [class.bi-check-circle]="client.status !== 1"
+                          aria-hidden="true"
+                        ></i>
                     </button>
                   </div>
                 </td>

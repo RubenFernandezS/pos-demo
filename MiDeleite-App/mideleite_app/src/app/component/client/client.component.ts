@@ -3,6 +3,7 @@ import { Subscription } from 'rxjs';
 import { Client } from '../../models/client';
 import { paginaVacia } from '../../models/pagina';
 import { ClientService } from '../../services/client.service';
+import { DialogoService } from 'src/app/services/dialogo.service';
 import { mensajeError } from 'src/app/utils/http';
 
 declare var bootstrap: any;
@@ -30,7 +31,10 @@ export class ClientComponent implements OnInit {
   clientModal: any;
   @ViewChild('clientFormModal') clientFormModal!: ElementRef;
 
-  constructor(private clientService: ClientService) {}
+  constructor(
+    private clientService: ClientService,
+    private dialogo: DialogoService
+  ) {}
 
   ngOnInit(): void {
     this.loadClients();
@@ -109,7 +113,15 @@ export class ClientComponent implements OnInit {
     });
   }
 
-  deleteClient(client: Client): void {
+  async deleteClient(client: Client): Promise<void> {
+    const activo = client.status === 1;
+    const confirmado = await this.dialogo.confirmar({
+      titulo: `${activo ? 'Desactivar' : 'Activar'} el cliente ${client.name}`,
+      accion: activo ? 'Desactivar' : 'Activar',
+      peligro: activo,
+    });
+    if (!confirmado) return;
+
     this.clientService.changeStatus(client).subscribe({
       next: () => this.loadClients(),
       error: (err) => {

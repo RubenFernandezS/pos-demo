@@ -61,6 +61,10 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 **Pruebas:** `ApiFactory` levanta la API completa con EF InMemory, sin MySQL ni secretos. InMemory no aplica claves foráneas ni transacciones reales, así que lo que dependa de ellas debe probarse contra un MySQL local.
 
 **App** (Angular 21, NgModules con zone.js, Bootstrap 5; Angular 22 exige Node 24.15 o posterior): un componente por pantalla en `src/app/component` y un servicio HTTP por recurso en `src/app/services`.
+- No usar `alert`, `confirm` ni `prompt`: `AvisosService` muestra avisos (los de error quedan hasta cerrarlos) y `DialogoService` pide confirmación o un texto; ambos se dibujan en `app.component.html`.
+- Los tiquetes se imprimen con `imprimirHtml` (`utils/imprimir.ts`).
+- Los colores están como variables en `src/styles.css`, tomados del logo. La letra es Baloo 2, instalada por npm; otra fuente debe incluir el símbolo ₡.
+- El punto de venta debe verse sin desplazar la página en computadora y tableta (horizontal y vertical); por debajo de 700 px la cuenta va debajo de los productos. Cada categoría usa uno de 6 colores (`sabor-N`) según su orden.
 
 **Flujo de venta y caja:**
 - `POST /Bills` recibe productos, cantidades y pagos (`VentaDTO`). El servidor pone precios y total, exige que los pagos sumen el total, descuenta `Stock` y guarda todo en una transacción. `ClaveVenta` identifica el cobro: repetirlo devuelve la misma factura.
@@ -76,6 +80,8 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 
 Las fases 1 (acceso seguro), 2 (ventas y caja) y 3 (errores y rendimiento) están terminadas. No tomar estos comportamientos como intencionales ni copiarlos.
 
-- El punto de venta carga todos los productos y clientes, y abre siempre en la categoría 1.
+- El punto de venta carga todos los productos y clientes.
+- Los números de referencia de tarjeta y SINPE se guardan como `int`: no admiten más de 9 dígitos seguros, letras ni ceros a la izquierda.
+- Los datos del negocio están escritos y repetidos en las plantillas de tiquete.
 
-Fase 4: mejoras de interfaz y funciones nuevas.
+Fase 4, en curso. Hecho: punto de venta, cobro y avisos. Pendiente: pantalla de categorías, efectivo contado al cerrar caja y alerta de existencias bajas.

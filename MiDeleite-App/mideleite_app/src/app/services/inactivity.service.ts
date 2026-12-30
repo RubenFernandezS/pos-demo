@@ -2,6 +2,7 @@ import { Injectable, NgZone } from '@angular/core';
 import { Subscription, fromEvent, interval, merge } from 'rxjs';
 import { throttleTime } from 'rxjs/operators';
 import { AuthService } from './auth.service';
+import { AvisosService } from './avisos.service';
 import { environment } from 'src/environments/environment';
 
 // Lo que se considera actividad del usuario
@@ -21,7 +22,11 @@ export class InactivityService {
   private vigilancia: Subscription | null = null;
   private ultimaActividad: number = Date.now();
 
-  constructor(private authService: AuthService, private ngZone: NgZone) {}
+  constructor(
+    private authService: AuthService,
+    private avisos: AvisosService,
+    private ngZone: NgZone
+  ) {}
 
   startWatching() {
     this.stopWatching(); // Nunca más de una vigilancia a la vez
@@ -47,7 +52,7 @@ export class InactivityService {
     }
     this.ngZone.run(() => {
       this.authService.logout();
-      alert('Tu sesión ha expirado por inactividad');
+      this.avisos.info('La sesión se cerró por inactividad. Ingrese de nuevo.');
     });
   }
 }

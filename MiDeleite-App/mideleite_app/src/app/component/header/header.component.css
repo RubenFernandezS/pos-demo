@@ -1,30 +1,79 @@
-a {
-  font-size: 22px;
+.cabecera {
+  position: relative;
+  z-index: 1020;
+  min-height: var(--alto-cabecera);
+  padding: 0;
+  background: var(--azul-oscuro);
 }
 
-.active {
-  color: #1c9eef !important;
+.navbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0;
+  font-weight: 700;
 }
 
-.selection {
-  width: 100%;
-  height: 4px;
-  background-color: #003af9;
-  filter: blur(2px);
+/* El menú desplegado de la tableta cubre la pantalla sin empujarla */
+.navbar-collapse {
+  background: var(--azul-oscuro);
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 0.125rem;
+  padding: 0 0.875rem !important;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 1.1rem;
+}
+
+.nav-link:hover {
+  background: rgb(255 255 255 / 12%);
+}
+
+.nav-link.active {
+  background: #fff;
+  color: var(--azul-oscuro);
+  font-weight: 600;
 }
 
 .user-name {
-  font-size: 20px;
+  margin-right: 1rem;
+  color: #fff;
 }
 
 .logout {
+  min-height: 44px;
+  padding: 0 0.875rem;
+  border: 1px solid rgb(255 255 255 / 50%);
+  border-radius: 8px;
   background: none;
-  border: none;
-  color: white;
-  font-size: 25px;
-  cursor: pointer;
+  color: #fff;
 }
 
 .logout:hover {
-  color: #ff0000;
+  background: rgb(255 255 255 / 12%);
+}
+
+.nav-link:focus-visible,
+.navbar-brand:focus-visible,
+.logout:focus-visible {
+  outline-color: #fff;
+}
+
+@media (max-width: 991.98px) {
+  .navbar-collapse {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    padding: 0.5rem 0.75rem 1rem;
+  }
+}
+
+.navbar-brand img {
+  border-radius: 50%;
 }

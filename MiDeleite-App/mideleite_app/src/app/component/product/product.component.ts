@@ -6,6 +6,7 @@ import { ProductService } from '../../services/product.service';
 import { CategoryService } from 'src/app/services/category.service';
 import { Category } from 'src/app/models/category';
 import { AuthService } from 'src/app/services/auth.service';
+import { DialogoService } from 'src/app/services/dialogo.service';
 import { mensajeError } from 'src/app/utils/http';
 
 declare var bootstrap: any;
@@ -40,7 +41,8 @@ export class ProductComponent implements OnInit {
   constructor(
     private productService: ProductService,
     private categoryService: CategoryService,
-    private authService: AuthService
+    private authService: AuthService,
+    private dialogo: DialogoService
   ) {}
 
   ngOnInit(): void {
@@ -146,7 +148,15 @@ export class ProductComponent implements OnInit {
     });
   }
 
-  deleteProduct(product: Product): void {
+  async deleteProduct(product: Product): Promise<void> {
+    const activo = product.status === 1;
+    const confirmado = await this.dialogo.confirmar({
+      titulo: `${activo ? 'Desactivar' : 'Activar'} el producto ${product.name}`,
+      accion: activo ? 'Desactivar' : 'Activar',
+      peligro: activo,
+    });
+    if (!confirmado) return;
+
     this.productService.changeStatus(product).subscribe({
       next: () => this.loadProducts(),
       error: (err) => {

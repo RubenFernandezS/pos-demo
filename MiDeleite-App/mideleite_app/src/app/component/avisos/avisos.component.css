@@ -1,0 +1,48 @@
+.avisos {
+  position: fixed;
+  top: 68px;
+  right: 1rem;
+  z-index: 1100; /* Por encima de los modales de Bootstrap */
+  display: grid;
+  gap: 0.5rem;
+  width: min(24rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  background: var(--azul-suave);
+  color: var(--cacao);
+  border: 2px solid var(--azul);
+  pointer-events: auto;
+}
+
+.aviso span {
+  flex: 1;
+}
+
+.aviso .bi {
+  color: var(--azul);
+}
+
+.aviso-exito {
+  background: #e3f6e9;
+  border-color: #1b7a43;
+}
+
+.aviso-exito .bi {
+  color: #1b7a43;
+}
+
+.aviso-error {
+  background: #fdecea;
+  border-color: var(--rojo);
+}
+
+.aviso-error .bi {
+  color: var(--rojo);
+}

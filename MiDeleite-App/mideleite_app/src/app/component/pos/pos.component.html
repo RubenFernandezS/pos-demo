@@ -1,907 +1,792 @@
-@if (error) {
-  <div class="alert alert-danger m-2">
-    {{ error }}
-  </div>
-}
-<div class="row mx-0">
-  <div class="col-2 px-2 mx-0 mt-2">
-    <h4>
-      <i class="bi bi-tag me-2"></i>
-      Categorías
-    </h4>
-    <hr />
-    @for (category of lstCategory; track category) {
-      <div>
-        <button class="button" (click)="filter(category.id)">
+<div class="pos">
+  <section class="vitrina" aria-label="Productos">
+    @if (error) {
+      <div class="alert alert-danger mb-0" role="alert">
+        {{ error }}
+      </div>
+    }
+
+    <div class="buscador">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input
+        type="search"
+        class="form-control"
+        name="buscar"
+        aria-label="Buscar producto"
+        placeholder="Buscar producto"
+        autocomplete="off"
+        [(ngModel)]="buscar"
+        (ngModelChange)="filtrar()"
+        (keydown.enter)="agregarEncontrado()"
+        (keydown.escape)="limpiarBusqueda()"
+        />
+    </div>
+
+    <div class="categorias" role="group" aria-label="Categorías">
+      <button
+        type="button"
+        class="categoria"
+        [class.activa]="categoria === 0 && !buscar"
+        [attr.aria-pressed]="categoria === 0 && !buscar"
+        (click)="elegirCategoria(0)"
+        >
+        Todas
+      </button>
+      @for (category of lstCategory; track category.id) {
+        <button
+          type="button"
+          class="categoria"
+          [class]="sabor(category.id)"
+          [class.activa]="categoria === category.id && !buscar"
+          [attr.aria-pressed]="categoria === category.id && !buscar"
+          (click)="elegirCategoria(category.id)"
+          >
           {{ category.name }}
         </button>
-      </div>
-    }
-  </div>
+      }
+    </div>
 
-  <div class="col-4 px-2 mx-0 mt-2">
-    <h4>
-      <i class="bi bi-card-checklist me-2"></i>
-      Productos
-    </h4>
-    <hr />
-    <div class="row row-cols-2 g-2">
-      @for (product of lstProductFilter; track product) {
-        <div class="col">
-          <button
-            class="button-product w-100"
-            [disabled]="product.stock <= 0"
-            [title]="'Existencias: ' + product.stock"
-            (click)="addProductToBill(product)"
-            >
-            {{ product.name }}
-          </button>
-        </div>
-      }
-    </div>
-  </div>
-  @if (!caja) {
-    <div class="col-6 px-2 mx-0 mt-2">
-      <button type="button" class="btn btn-info" (click)="showOpenCajaModal()">
-        <i class="bi bi-door-open me-2"></i>
-        Abrir Caja
-      </button>
-    </div>
-  }
-  @if (caja) {
-    <div class="col-6 px-2 mx-0 mt-2">
-      <div class="d-flex justify-content-between">
-        <h4>
-          <i class="bi bi-receipt me-2"></i>
-          Factura
-        </h4>
-        <button type="button" class="btn btn-warning" (click)="closeCaja()">
-          <i class="bi bi-x-circle me-2"></i>
-          Cerrar Caja
+    <div class="cubetas">
+      @for (product of lstProductFilter; track product.id) {
+        <button
+          type="button"
+          class="cubeta"
+          [class]="sabor(product.idCategory)"
+          [disabled]="product.stock <= 0"
+          (click)="addProductToBill(product)"
+          >
+          <span class="cubeta-nombre">{{ product.name }}</span>
+          <span class="cubeta-etiqueta">
+            <strong>{{ product.price | currency : "CRC" : "₡" : "1.0-2" }}</strong>
+            <span [class.pocas]="pocasExistencias(product)">
+              {{ product.stock > 0 ? "Quedan " + product.stock : "Agotado" }}
+            </span>
+          </span>
+          @if (enCuenta(product.id); as cantidad) {
+            <span class="cubeta-cuenta">
+              {{ cantidad }}<span class="visually-hidden"> en la cuenta</span>
+            </span>
+          }
         </button>
-      </div>
-      <hr class="divisor-bill" />
-      @if (sale) {
-        <div class="bg-success notification">
-          Venta Realizada con Éxito
-        </div>
+      } @empty {
+        @if (lstProduct.length > 0) {
+          <p class="vacio">
+            {{
+              buscar
+                ? "Ningún producto coincide con “" + buscar + "”."
+                : "Esta categoría no tiene productos activos."
+            }}
+          </p>
+        }
       }
-      @if (!sale) {
-        <div class="row m-0">
-          <div class="d-flex justify-content-between m-0 p-0">
-            <select
-              class="form-select me-0 w-50"
-              [(ngModel)]="selectedClientId"
-              (change)="onClientChange()"
-              >
-              <option [value]="0">Seleccionar cliente</option>
-              @for (client of lstClient; track client) {
-                <option [value]="client.id">
-                  {{ client.name }} - {{ client.cedula || "Sin cédula" }}
-                </option>
-              }
-            </select>
-            <button class="btn btn-info w-50 ms-5" (click)="openClientModal()">
-              <i class="bi bi-person-add me-2"></i>
-              Nuevo Cliente
-            </button>
-          </div>
-        </div>
-      }
-      @if (!sale) {
-        <div class="table-responsive">
-          <table class="table table-striped">
-            <thead>
-              <tr>
-                <th>Cantidad</th>
-                <th>Producto</th>
-                <th>Precio U.</th>
-                <th>Subtotal</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of concepts; track item; let i = $index) {
-                <tr>
-                  <td>
-                    <div class="input-group">
-                      <button
-                        class="btn btn-sm btn-outline-secondary"
-                        [disabled]="item.quantity <= 1"
-                        (click)="setQuantity(item, item.quantity - 1)"
-                        >
-                        -
-                      </button>
-                      <input
-                        class="form-control text-center quantity"
-                        [class.border-danger]="excedeExistencias(item)"
-                        [class.text-danger]="excedeExistencias(item)"
-                        type="number"
-                        min="1"
-                        [ngModel]="item.quantity"
-                        (ngModelChange)="setQuantity(item, $event)"
-                        />
-                        <button
-                          class="btn btn-sm btn-outline-secondary"
-                          (click)="setQuantity(item, item.quantity + 1)"
-                          >
-                          +
-                        </button>
-                      </div>
-                    </td>
-                    <td>
-                      {{ getProductName(item.idProduct) }}
-                      @if (excedeExistencias(item)) {
-                        <div
-                          class="text-danger fw-bold"
-                          role="alert"
-                          >
-                          <i class="bi bi-exclamation-triangle me-1"></i>
-                          No hay existencias suficientes: quedan
-                          {{ getStock(item.idProduct) }}
-                        </div>
-                      }
-                    </td>
-                    <td>{{ item.price | currency : "CRC" : "₡" }}</td>
-                    <td>{{ item.subTotal | currency : "CRC" : "₡" }}</td>
-                    <td>
-                      <button class="btn btn-danger btn-sm" (click)="removeItem(i)">
-                        <i class="bi bi-trash"></i>
-                      </button>
-                    </td>
-                  </tr>
-                }
-                @if (concepts.length === 0) {
-                  <tr>
-                    <td colspan="5" class="text-center">
-                      No hay productos agregados a la factura
-                    </td>
-                  </tr>
-                }
-              </tbody>
-              @if (concepts.length > 0) {
-                <tfoot>
-                  <tr>
-                    <td colspan="3" class="text-end fw-bold"><h3>Total:</h3></td>
-                    <td colspan="2">
-                      <h3>{{ total | currency : "CRC" : "₡" }}</h3>
-                    </td>
-                  </tr>
-                </tfoot>
-              }
-            </table>
-            @if (concepts.length > 0) {
-              <div
-                class="d-grid gap-2 d-md-flex justify-content-md-end mt-3"
-                >
-                <button
-                  class="btn btn-info"
-          [title]="
-            cantidadesValidas ? '' : 'Corrija las cantidades para poder pagar'
-          "
-                  [disabled]="!cantidadesValidas"
-                  (click)="openBillModal()"
-                  >
-                  Pagar
-                </button>
-              </div>
-            }
-          </div>
+    </div>
+  </section>
+
+  <section class="cuenta" #cuentaRef aria-label="Cuenta">
+    @if (!caja) {
+      <div class="caja-cerrada">
+        @if (cajaConsultada) {
+          <h1>La caja está cerrada</h1>
+          <p>Ábrala con el efectivo que tiene para dar vuelto y empiece a vender.</p>
+          <button
+            type="button"
+            class="btn btn-primary btn-lg"
+            (click)="showOpenCajaModal()"
+            >
+            Abrir caja
+          </button>
         }
       </div>
-    }
+    } @else {
+      <div class="cuenta-cabecera">
+        <h1>Cuenta</h1>
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="closeCaja()"
+          >
+          Cerrar caja
+        </button>
+      </div>
 
-    <!-- Modal Tipo de Pago -->
+      <div class="cliente">
+        <select
+          class="form-select"
+          aria-label="Cliente"
+          [(ngModel)]="selectedClientId"
+          (change)="onClientChange()"
+          >
+          @for (client of lstClient; track client.id) {
+            <option [value]="client.id">
+              {{ client.name }}{{ client.cedula ? " - " + client.cedula : "" }}
+            </option>
+          }
+        </select>
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="openClientModal()"
+          >
+          Nuevo cliente
+        </button>
+      </div>
 
-    <div
-      class="modal fade"
-      #billFormModal
-      tabindex="-1"
-      aria-labelledby="billModalLabel"
-      aria-hidden="true"
-      >
-      <div class="modal-dialog">
-        <div class="modal-content bg-light">
-          <div class="modal-header">
-            <h5 class="modal-title" id="billFormModalLabel">Metodo de Pago</h5>
+      <ul class="lineas">
+        @for (item of concepts; track item.idProduct; let i = $index) {
+          <li class="linea">
+            <span class="linea-nombre">{{ getProductName(item.idProduct) }}</span>
+            <strong class="linea-subtotal">{{
+              item.subTotal | currency : "CRC" : "₡" : "1.0-2"
+            }}</strong>
+            <div class="cantidad">
+              <button
+                type="button"
+                [attr.aria-label]="'Quitar uno de ' + getProductName(item.idProduct)"
+                [disabled]="item.quantity <= 1"
+                (click)="setQuantity(item, item.quantity - 1)"
+                >
+                <i class="bi bi-dash-lg" aria-hidden="true"></i>
+              </button>
+              <input
+                class="quantity"
+                [class.excede]="excedeExistencias(item)"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                [attr.aria-label]="'Cantidad de ' + getProductName(item.idProduct)"
+                [ngModel]="item.quantity"
+                (focus)="seleccionar($event)"
+                (ngModelChange)="setQuantity(item, $event)"
+                />
+              <button
+                type="button"
+                [attr.aria-label]="'Agregar uno de ' + getProductName(item.idProduct)"
+                (click)="setQuantity(item, item.quantity + 1)"
+                >
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+              </button>
+            </div>
+            <span class="linea-precio">
+              {{ item.price | currency : "CRC" : "₡" : "1.0-2" }} c/u
+            </span>
             <button
               type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-              aria-label="Close"
-            ></button>
-          </div>
-          <div class="modal-body">
-            <h1>Total: {{ total | currency : "CRC" : "₡" }}</h1>
-            <br />
+              class="linea-quitar"
+              [attr.aria-label]="'Eliminar ' + getProductName(item.idProduct)"
+              title="Eliminar"
+              (click)="removeItem(i)"
+              >
+              <i class="bi bi-trash" aria-hidden="true"></i>
+            </button>
+            @if (excedeExistencias(item)) {
+              <div class="linea-aviso" role="alert">
+                No hay existencias suficientes: quedan
+                {{ getStock(item.idProduct) }}
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="vacio">Toque un producto para agregarlo a la cuenta.</li>
+        }
+      </ul>
 
-            <div class="row">
-              <div class="col-4" (click)="changeEfectivo()">
-                <div class="d-flex justify-content-center">
-                  <img src="assets/img/money.png" class="icon" alt="" />
-                </div>
-                <h3 class="d-flex justify-content-center">Efectivo</h3>
-                @if (efectivo) {
-                  <hr class="active" />
-                }
-              </div>
-              <div class="col-4" (click)="changeTarjeta()">
-                <div class="d-flex justify-content-center">
-                  <img src="assets/img/credit-card.png" class="icon" alt="" />
-                </div>
+      <div class="cobrar">
+        <p class="cobrar-total">
+          Total
+          <strong>{{ total | currency : "CRC" : "₡" : "1.0-2" }}</strong>
+        </p>
+        @if (!cantidadesValidas) {
+          <p class="cobrar-aviso">Corrija las cantidades para poder cobrar.</p>
+        }
+        <button
+          type="button"
+          class="btn btn-primary btn-lg"
+          [disabled]="concepts.length === 0 || !cantidadesValidas"
+          (click)="openBillModal()"
+          >
+          Cobrar
+        </button>
+      </div>
+    }
+  </section>
 
-                <h3 class="d-flex justify-content-center">Tarjeta</h3>
-                @if (tarjeta) {
-                  <hr class="active" />
-                }
+  <!-- En pantallas angostas la cuenta queda debajo de los productos -->
+  @if (concepts.length > 0) {
+    <button
+      type="button"
+      class="btn btn-primary ir-cuenta"
+      (click)="cuentaRef.scrollIntoView({ behavior: 'smooth' })"
+      >
+      Ver cuenta ({{ cantidadArticulos }})
+      <strong>{{ total | currency : "CRC" : "₡" : "1.0-2" }}</strong>
+    </button>
+  }
+</div>
+
+<div
+  class="modal fade"
+  #billFormModal
+  tabindex="-1"
+  aria-labelledby="billFormModalTitulo"
+  aria-hidden="true"
+  >
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="billFormModalTitulo">Cobrar</h2>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Cerrar"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <p class="cobro-total">
+          Total a cobrar <strong>{{ total | currency : "CRC" : "₡" : "1.0-2" }}</strong>
+        </p>
+        <form id="formCobro" (ngSubmit)="pay()">
+          <fieldset class="metodos">
+            <legend class="visually-hidden">Método de pago</legend>
+            @for (m of metodos; track m.id) {
+              <input
+                type="radio"
+                class="btn-check"
+                name="metodo"
+                [id]="'metodo-' + m.id"
+                [value]="m.id"
+                [ngModel]="metodo"
+                (ngModelChange)="elegirMetodo($event)"
+                />
+              <label [for]="'metodo-' + m.id">
+                <i class="bi" [class]="m.icono" aria-hidden="true"></i>
+                {{ m.nombre }}
+              </label>
+            }
+          </fieldset>
+
+          @switch (metodo) {
+            @case ('efectivo') {
+              <label class="form-label" for="recibido">Recibido</label>
+              <div class="input-group input-group-lg">
+                <span class="input-group-text">₡</span>
+                <input
+                  class="form-control"
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  id="recibido"
+                  name="recibido"
+                  [(ngModel)]="recibido"
+                  (focus)="seleccionar($event)"
+                  />
               </div>
-              <div class="col-4" (click)="changeSinpe()">
-                <div class="d-flex justify-content-center">
-                  <img src="assets/img/sinpe.png" class="sinpe" alt="" />
-                </div>
-                <h3 class="d-flex justify-content-center">Sinpe</h3>
-                @if (sinpe) {
-                  <hr class="active" />
-                }
-              </div>
-            </div>
-            <hr />
-            <div class="row">
-              @if (efectivo && !dividirMonto) {
-                <div
-                  class="d-flex justify-content-between"
+              <div class="billetes">
+                <button
+                  type="button"
+                  class="btn btn-outline-primary"
+                  (click)="montoExacto()"
                   >
-                  <h5 class="me-4">Con cuanto paga: ₡</h5>
-                  <input
-                    class="cambio"
-                    type="number"
-                    value="{{ total }}"
-                    [(ngModel)]="cambio"
-                    />
-                  </div>
+                  Monto exacto
+                </button>
+                @for (billete of billetes; track billete) {
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary"
+                    (click)="agregarBillete(billete)"
+                    >
+                    {{ billete | currency : "CRC" : "₡" : "1.0-0" }}
+                  </button>
                 }
-                @if (efectivo && !dividirMonto) {
-                  <h5 class="mt-2">
-                    Cambio: {{ cambio - total | currency : "CRC" : "₡" }}
-                  </h5>
-                }
+              </div>
+              <p class="vuelto" [class.vuelto-falta]="vuelto < 0" aria-live="polite">
+                {{ vuelto < 0 ? "Faltan" : "Vuelto" }}
+                <strong>{{
+                  (vuelto < 0 ? -vuelto : vuelto) | currency : "CRC" : "₡" : "1.0-2"
+                }}</strong>
+              </p>
+            }
+            @case ('tarjeta') {
+              <label class="form-label" for="referenciaTarjeta">Número de referencia de la tarjeta</label>
+              <input
+                class="form-control form-control-lg"
+                type="number"
+                inputmode="numeric"
+                id="referenciaTarjeta"
+                name="referenciaTarjeta"
+                autocomplete="off"
+                [(ngModel)]="referenciaTarjeta"
+                />
+              @if (referenciaMuyLarga(referenciaTarjeta)) {
+                <div class="text-danger">Use solo los últimos 9 dígitos</div>
+              }
+            }
+            @case ('sinpe') {
+              <label class="form-label" for="referenciaSinpe">Número de referencia del SINPE</label>
+              <input
+                class="form-control form-control-lg"
+                type="number"
+                inputmode="numeric"
+                id="referenciaSinpe"
+                name="referenciaSinpe"
+                autocomplete="off"
+                [(ngModel)]="referenciaSinpe"
+                />
+              @if (referenciaMuyLarga(referenciaSinpe)) {
+                <div class="text-danger">Use solo los últimos 9 dígitos</div>
+              }
+            }
+            @case ('dividido') {
+              <div class="partes">
+              <label for="montoEfectivo">Efectivo</label>
+              <div class="input-group">
+                <span class="input-group-text">₡</span>
+                <input
+                  class="form-control"
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  id="montoEfectivo"
+                  name="montoEfectivo"
+                  [(ngModel)]="montoEfectivo"
+                  (focus)="seleccionar($event)"
+                  />
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  [disabled]="montoFaltante <= 0"
+                  (click)="asignarResto('montoEfectivo')"
+                  >
+                  Resto
+                </button>
+              </div>
+              <label for="montoTarjeta">Tarjeta</label>
+              <div class="input-group">
+                <span class="input-group-text">₡</span>
+                <input
+                  class="form-control"
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  id="montoTarjeta"
+                  name="montoTarjeta"
+                  [(ngModel)]="montoTarjeta"
+                  (focus)="seleccionar($event)"
+                  />
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  [disabled]="montoFaltante <= 0"
+                  (click)="asignarResto('montoTarjeta')"
+                  >
+                  Resto
+                </button>
+              </div>
+              <label for="montoSinpe">SINPE</label>
+              <div class="input-group">
+                <span class="input-group-text">₡</span>
+                <input
+                  class="form-control"
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  id="montoSinpe"
+                  name="montoSinpe"
+                  [(ngModel)]="montoSinpe"
+                  (focus)="seleccionar($event)"
+                  />
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  [disabled]="montoFaltante <= 0"
+                  (click)="asignarResto('montoSinpe')"
+                  >
+                  Resto
+                </button>
+              </div>
+              </div>
+              @if (montoTarjeta > 0) {
+                <div class="mt-3">
+              <label class="form-label" for="referenciaTarjeta">Número de referencia de la tarjeta</label>
+              <input
+                class="form-control form-control-lg"
+                type="number"
+                inputmode="numeric"
+                id="referenciaTarjeta"
+                name="referenciaTarjeta"
+                autocomplete="off"
+                [(ngModel)]="referenciaTarjeta"
+                />
+              @if (referenciaMuyLarga(referenciaTarjeta)) {
+                <div class="text-danger">Use solo los últimos 9 dígitos</div>
+              }
+                </div>
+              }
+              @if (montoSinpe > 0) {
+                <div class="mt-3">
+              <label class="form-label" for="referenciaSinpe">Número de referencia del SINPE</label>
+              <input
+                class="form-control form-control-lg"
+                type="number"
+                inputmode="numeric"
+                id="referenciaSinpe"
+                name="referenciaSinpe"
+                autocomplete="off"
+                [(ngModel)]="referenciaSinpe"
+                />
+              @if (referenciaMuyLarga(referenciaSinpe)) {
+                <div class="text-danger">Use solo los últimos 9 dígitos</div>
+              }
+                </div>
+              }
+              <p class="vuelto" [class.vuelto-falta]="montoFaltante !== 0" aria-live="polite">
+                {{ montoFaltante < 0 ? "Sobran" : "Por asignar" }}
+                <strong>{{
+                  (montoFaltante < 0 ? -montoFaltante : montoFaltante)
+                  | currency : "CRC" : "₡" : "1.0-2"
+                }}</strong>
+              </p>
+            }
+          }
+        </form>
+      </div>
+      <div class="modal-footer">
+        <span class="falta" aria-live="polite">{{ faltaParaCobrar }}</span>
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          form="formCobro"
+          class="btn btn-primary"
+          [disabled]="procesando || !!faltaParaCobrar"
+          >
+          {{ procesando ? "Guardando..." : "Cobrar" }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 
-                @if (tarjeta) {
-                  <div class="d-flex px-4">
-                    <h5 class="me-4"># Referencia:</h5>
-                    <input
-                      class="cambio"
-                      type="number"
-                      [(ngModel)]="referenciaTarjeta"
-                      />
-                    </div>
+<div
+  class="modal fade"
+  #abrirCajaModal
+  tabindex="-1"
+  aria-labelledby="abrirCajaModalTitulo"
+  aria-hidden="true"
+  >
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="abrirCajaModalTitulo">Abrir caja</h2>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Cerrar"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <form id="formApertura" (ngSubmit)="openCaja()">
+          <label for="montoApertura" class="form-label">Efectivo inicial</label>
+          <div class="input-group input-group-lg">
+            <span class="input-group-text">₡</span>
+            <input
+              type="number"
+              inputmode="decimal"
+              class="form-control"
+              id="montoApertura"
+              name="montoApertura"
+              [(ngModel)]="montoApertura"
+              min="0"
+              />
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          form="formApertura"
+          class="btn btn-primary"
+          [disabled]="abriendoCaja || montoApertura == null || montoApertura < 0"
+          >
+          Abrir caja
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div
+  class="modal fade"
+  #printConfirmModal
+  tabindex="-1"
+  aria-labelledby="printConfirmModalTitulo"
+  aria-hidden="true"
+  >
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="printConfirmModalTitulo">Venta cobrada</h2>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Cerrar"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-0">Comprobante #{{ bill?.id }}</p>
+        @if (metodo === "efectivo") {
+          <p class="vuelto">
+            Vuelto
+            <strong>{{ vuelto | currency : "CRC" : "₡" : "1.0-2" }}</strong>
+          </p>
+        }
+      </div>
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="closeAndClear()"
+          >
+          Continuar sin tiquete
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="imprimiendo"
+          (click)="printTicket()"
+          >
+          Imprimir tiquete
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div
+  class="modal fade"
+  #clientFormModal
+  tabindex="-1"
+  aria-labelledby="clientFormModalTitulo"
+  aria-hidden="true"
+  >
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="clientFormModalTitulo">Nuevo cliente</h2>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Cerrar"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <form id="formCliente" #clientForm="ngForm" (ngSubmit)="saveClient(newClient)">
+          <div class="mb-3">
+            <label for="name" class="form-label">Nombre *</label>
+            <input
+              type="text"
+              class="form-control"
+              id="name"
+              name="name"
+              [(ngModel)]="newClient.name"
+              required
+              maxlength="100"
+              #name="ngModel"
+              />
+              @if (name.invalid && (name.dirty || name.touched)) {
+                <div class="text-danger">
+                  @if (name.errors?.['required']) {
+                    <div>El nombre es requerido</div>
                   }
+                </div>
+              }
+            </div>
+          <div class="mb-3">
+            <label for="cedula" class="form-label">Cédula *</label>
+            <input
+              type="text"
+              class="form-control"
+              id="cedula"
+              name="cedula"
+              [(ngModel)]="newClient.cedula"
+              required
+              maxlength="15"
+              #cedula="ngModel"
+              />
+              @if (cedula.invalid && (cedula.dirty || cedula.touched)) {
+                <div class="text-danger">
+                  @if (cedula.errors?.['required']) {
+                    <div>La cédula es requerida</div>
+                  }
+                </div>
+              }
+            </div>
+          <div class="mb-3">
+            <label for="phoneNumber" class="form-label">Teléfono *</label>
+            <input
+              type="tel"
+              class="form-control"
+              id="phoneNumber"
+              name="phoneNumber"
+              [(ngModel)]="newClient.phoneNumber"
+              required
+              maxlength="15"
+              #phoneNumber="ngModel"
+              />
+              @if (phoneNumber.invalid && (phoneNumber.dirty || phoneNumber.touched)) {
+                <div class="text-danger">
+                  @if (phoneNumber.errors?.['required']) {
+                    <div>El teléfono es requerido</div>
+                  }
+                </div>
+              }
+            </div>
+            <div class="mb-3">
+              <label for="type" class="form-label">Tipo de cliente</label>
+              <select
+                class="form-select"
+                id="type"
+                name="type"
+                [(ngModel)]="newClient.type"
+                >
+                <option value="Físico">Físico</option>
+                <option value="Jurídico">Jurídico</option>
+              </select>
+            </div>
+          <div class="mb-3">
+            <label for="email" class="form-label">Correo</label>
+            <input
+              type="email"
+              class="form-control"
+              id="email"
+              name="email"
+              [(ngModel)]="newClient.email"
+              maxlength="100"
+              email
+              #email="ngModel"
+              />
+              @if (email.invalid && (email.dirty || email.touched)) {
+                <div class="text-danger">
+                  @if (email.errors?.['email']) {
+                    <div>Escriba un correo válido, como nombre@ejemplo.com</div>
+                  }
+                </div>
+              }
+            </div>
+            <div>
+              <label for="address" class="form-label">Dirección</label>
+              <textarea
+                class="form-control"
+                id="address"
+                rows="2"
+                name="address"
+                [(ngModel)]="newClient.address"
+                maxlength="200"
+              ></textarea>
+            </div>
+          </form>
+        </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          form="formCliente"
+          class="btn btn-primary"
+          [disabled]="clientForm.invalid || guardandoCliente"
+          >
+          Guardar cliente
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 
-                  @if (sinpe) {
-                    <div class="d-flex px-4">
-                      <h5 class="me-4"># Referencia:</h5>
-                      <input
-                        class="cambio"
-                        type="number"
-                        [(ngModel)]="referenciaSinpe"
-                        />
-                      </div>
-                    }
-                  </div>
-                  <hr />
-
-                  <input type="checkbox" name="" id="" [(ngModel)]="dividirMonto" />
-                  Dividir Monto
-
-                  @if (dividirMonto) {
-                    <div>
-                      <div class="d-flex justify-content-between mt-2">
-                        <h5 class="me-4">Monto Efectivo:</h5>
-                        <input
-                          class="cambio"
-                          type="number"
-                          [(ngModel)]="montoEfectivo"
-                          (input)="updateMontosEfectivo($event)"
-                          />
-                        </div>
-                        <!-- Tarjeta con campo de referencia -->
-                        <div class="mt-2">
-                          <div class="d-flex justify-content-between">
-                            <h5 class="me-4">Monto Tarjeta:</h5>
-                            <input
-                              class="cambio"
-                              type="number"
-                              [(ngModel)]="montoTarjeta"
-                              (input)="updateMontosTarjeta($event)"
-                              />
-                            </div>
-                            @if (montoTarjeta > 0) {
-                              <div class="mt-1 ms-3">
-                                <div class="d-flex justify-content-between">
-                                  <h6 class="me-4">
-                                    # Referencia Tarjeta: <span class="text-danger">*</span>
-                                  </h6>
-                                  <input
-                                    class="cambio"
-                                    type="number"
-                                    [(ngModel)]="referenciaTarjeta"
-                                    placeholder="Obligatorio"
-                                    />
-                                  </div>
-                                </div>
-                              }
-                            </div>
-                            <!-- Sinpe con campo de referencia -->
-                            <div class="mt-2">
-                              <div class="d-flex justify-content-between">
-                                <h5 class="me-4">Monto Sinpe:</h5>
-                                <input
-                                  class="cambio"
-                                  type="number"
-                                  [(ngModel)]="montoSinpe"
-                                  (input)="updateMontosSinpe($event)"
-                                  />
-                                </div>
-                                @if (montoSinpe > 0) {
-                                  <div class="mt-1 ms-3">
-                                    <div class="d-flex justify-content-between">
-                                      <h6 class="me-4">
-                                        # Referencia Sinpe: <span class="text-danger">*</span>
-                                      </h6>
-                                      <input
-                                        class="cambio"
-                                        type="number"
-                                        [(ngModel)]="referenciaSinpe"
-                                        placeholder="Obligatorio"
-                                        />
-                                      </div>
-                                    </div>
-                                  }
-                                </div>
-                                <!-- Información de montos -->
-                                <div class="d-flex justify-content-between mt-3">
-                                  <h5>Monto por asignar:</h5>
-                                  <h5 [style.color]="getColorMontoFaltante()">
-                                    {{ montoFaltante | currency : "CRC" : "₡" }}
-                                  </h5>
-                                </div>
-                                <!-- Sección para método de pago único -->
-                                @if (!dividirMonto) {
-                                  <div class="row">
-                                    @if (efectivo) {
-                                      <div class="d-flex justify-content-between">
-                                        <h5 class="me-4">Con cuanto paga: ₡</h5>
-                                        <input
-                                          class="cambio"
-                                          type="number"
-                                          value="{{ total }}"
-                                          [(ngModel)]="cambio"
-                                          />
-                                        </div>
-                                      }
-                                      @if (efectivo) {
-                                        <h5 class="mt-2">
-                                          Cambio: {{ cambio - total | currency : "CRC" : "₡" }}
-                                        </h5>
-                                      }
-                                      @if (tarjeta) {
-                                        <div class="d-flex px-4">
-                                          <h5 class="me-4">
-                                            # Referencia: <span class="text-danger">*</span>
-                                          </h5>
-                                          <input
-                                            class="cambio"
-                                            type="number"
-                                            [(ngModel)]="referenciaTarjeta"
-                                            placeholder="Obligatorio"
-                                            />
-                                          </div>
-                                        }
-                                        @if (sinpe) {
-                                          <div class="d-flex px-4">
-                                            <h5 class="me-4">
-                                              # Referencia: <span class="text-danger">*</span>
-                                            </h5>
-                                            <input
-                                              class="cambio"
-                                              type="number"
-                                              [(ngModel)]="referenciaSinpe"
-                                              placeholder="Obligatorio"
-                                              />
-                                            </div>
-                                          }
-                                        </div>
-                                      }
-                                    </div>
-                                  }
-                                </div>
-
-                                <div class="modal-footer">
-                                  <button
-                                    type="button"
-                                    class="btn btn-secondary w-25"
-                                    data-bs-dismiss="modal"
-                                    >
-                                    Cancelar
-                                  </button>
-                                  <button
-                                    type="button"
-                                    class="btn btn-primary w-25"
-                                    [disabled]="procesando"
-                                    (click)="pay()"
-                                    >
-                                    {{ procesando ? "Guardando..." : "Pagar" }}
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-
-                          <!-- Modal para Apertura de Caja -->
-                          <div
-                            class="modal fade"
-                            #abrirCajaModal
-                            tabindex="-1"
-                            aria-labelledby="abrirCajaModalLabel"
-                            aria-hidden="true"
-                            >
-                            <div class="modal-dialog modal-dialog-centered">
-                              <div class="modal-content bg-light">
-                                <div class="modal-header">
-                                  <h5 class="modal-title" id="abrirCajaModalLabel">Apertura de Caja</h5>
-                                  <button
-                                    type="button"
-                                    class="btn-close"
-                                    data-bs-dismiss="modal"
-                                    aria-label="Close"
-                                  ></button>
-                                </div>
-                                <div class="modal-body">
-                                  <div class="mb-3">
-                                    <label for="montoApertura" class="form-label fw-bold"
-                                      >Monto de apertura:</label
-                                      >
-                                      <div class="input-group">
-                                        <span class="input-group-text">₡</span>
-                                        <input
-                                          type="number"
-                                          class="form-control"
-                                          id="montoApertura"
-                                          [(ngModel)]="montoApertura"
-                                          placeholder="Ingrese el monto de apertura"
-                                          min="0"
-                                          />
-                                        </div>
-                                        <small class="text-muted"
-                                          >Ingrese el monto con el que inicia la caja</small
-                                          >
-                                        </div>
-                                      </div>
-                                      <div class="modal-footer">
-                                        <button
-                                          type="button"
-                                          class="btn btn-secondary"
-                                          data-bs-dismiss="modal"
-                                          >
-                                          Cancelar
-                                        </button>
-                                        <button type="button" class="btn btn-primary" (click)="openCaja()">
-                                          Abrir Caja
-                                        </button>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-
-                                <!-- Modal de confirmación de impresión -->
-                                <div
-                                  class="modal fade"
-                                  #printConfirmModal
-                                  tabindex="-1"
-                                  aria-labelledby="printConfirmModalLabel"
-                                  aria-hidden="true"
-                                  >
-                                  <div class="modal-dialog modal-dialog-centered">
-                                    <div class="modal-content bg-light">
-                                      <div class="modal-header">
-                                        <h5 class="modal-title" id="printConfirmModalLabel">
-                                          Impresión de Ticket
-                                        </h5>
-                                        <button
-                                          type="button"
-                                          class="btn-close"
-                                          data-bs-dismiss="modal"
-                                          aria-label="Close"
-                                        ></button>
-                                      </div>
-                                      <div class="modal-body text-center">
-                                        <div class="py-4">
-                                          <i class="bi bi-printer fs-1 mb-3 text-info"></i>
-                                          <h4>¡Pago procesado correctamente!</h4>
-                                          <p class="mb-0">¿Desea imprimir el ticket de compra?</p>
-                                        </div>
-                                      </div>
-                                      <div class="modal-footer justify-content-center">
-                                        <button
-                                          type="button"
-                                          class="btn btn-secondary w-25"
-                                          (click)="closeAndClear()"
-                                          >
-                                          Cancelar
-                                        </button>
-                                        <button
-                                          type="button"
-                                          class="btn btn-info w-25"
-                                          (click)="printTicket()"
-                                          >
-                                          Imprimir
-                                        </button>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-
-                              <!-- Modal para Agregar Cliente-->
-                              <div
-                                class="modal fade"
-                                #clientFormModal
-                                tabindex="-1"
-                                aria-labelledby="clientFormModalLabel"
-                                aria-hidden="true"
-                                >
-                                <div class="modal-dialog">
-                                  <div class="modal-content bg-light">
-                                    <div class="modal-header">
-                                      <h5 class="modal-title" id="clientFormModalLabel">Agregar Cliente</h5>
-                                      <button
-                                        type="button"
-                                        class="btn-close"
-                                        data-bs-dismiss="modal"
-                                        aria-label="Close"
-                                      ></button>
-                                    </div>
-                                    <div class="modal-body">
-                                      <form #clientForm="ngForm">
-                                        <!--<input type="hidden" [(ngModel)]="newClient.id" name="id" />-->
-
-                                        <div class="mb-3">
-                                          <label for="name" class="form-label">Nombre *</label>
-                                          <input
-                                            type="text"
-                                            class="form-control"
-                                            id="name"
-                                            name="name"
-                                            [(ngModel)]="newClient.name"
-                                            required
-                                            maxlength="100"
-                                            #name="ngModel"
-                                            />
-                                            @if (name.invalid && (name.dirty || name.touched)) {
-                                              <div
-                                                class="text-danger"
-                                                >
-                                                @if (name.errors?.['required']) {
-                                                  <div>
-                                                    El nombre es requerido
-                                                  </div>
-                                                }
-                                                @if (name.errors?.['maxlength']) {
-                                                  <div>
-                                                    El nombre no puede exceder 100 caracteres
-                                                  </div>
-                                                }
-                                              </div>
-                                            }
-                                          </div>
-
-                                          <div class="mb-3">
-                                            <label for="cedula" class="form-label">Cédula *</label>
-                                            <input
-                                              type="text"
-                                              class="form-control"
-                                              id="cedula"
-                                              name="cedula"
-                                              [(ngModel)]="newClient.cedula"
-                                              required
-                                              maxlength="15"
-                                              #cedula="ngModel"
-                                              />
-                                              @if (cedula.invalid && (cedula.dirty || cedula.touched)) {
-                                                <div
-                                                  class="text-danger"
-                                                  >
-                                                  @if (cedula.errors?.['required']) {
-                                                    <div>
-                                                      La cédula es requerida
-                                                    </div>
-                                                  }
-                                                  @if (cedula.errors?.['maxlength']) {
-                                                    <div>
-                                                      La cédula no puede exceder 15 caracteres
-                                                    </div>
-                                                  }
-                                                </div>
-                                              }
-                                            </div>
-
-                                            <div class="mb-3">
-                                              <label for="phoneNumber" class="form-label">Teléfono *</label>
-                                              <input
-                                                type="text"
-                                                class="form-control"
-                                                id="phoneNumber"
-                                                name="phoneNumber"
-                                                [(ngModel)]="newClient.phoneNumber"
-                                                required
-                                                maxlength="15"
-                                                #phoneNumber="ngModel"
-                                                />
-                                                @if (
-                                                  phoneNumber.invalid &&
-                                                  (phoneNumber.dirty || phoneNumber.touched)
-                                                  ) {
-                                                  <div
-                                                    class="text-danger"
-                                                    >
-                                                    @if (phoneNumber.errors?.['required']) {
-                                                      <div>
-                                                        El teléfono es requerido
-                                                      </div>
-                                                    }
-                                                    @if (phoneNumber.errors?.['maxlength']) {
-                                                      <div>
-                                                        El teléfono no puede exceder 15 caracteres
-                                                      </div>
-                                                    }
-                                                  </div>
-                                                }
-                                              </div>
-
-                                              <div class="mb-3">
-                                                <label for="type" class="form-label">Tipo de Cliente *</label>
-                                                <select
-                                                  class="form-select"
-                                                  id="type"
-                                                  name="type"
-                                                  [(ngModel)]="newClient.type"
-                                                  required
-                                                  #type="ngModel"
-                                                  >
-                                                  <option value="Físico">Físico</option>
-                                                  <option value="Jurídico">Jurídico</option>
-                                                </select>
-                                                @if (type.invalid && (type.dirty || type.touched)) {
-                                                  <div
-                                                    class="text-danger"
-                                                    >
-                                                    @if (type.errors?.['required']) {
-                                                      <div>
-                                                        El tipo de cliente es requerido
-                                                      </div>
-                                                    }
-                                                  </div>
-                                                }
-                                              </div>
-
-                                              <div class="mb-3">
-                                                <label for="email" class="form-label">Email</label>
-                                                <input
-                                                  type="email"
-                                                  class="form-control"
-                                                  id="email"
-                                                  name="email"
-                                                  [(ngModel)]="newClient.email"
-                                                  maxlength="100"
-                                                  email
-                                                  #email="ngModel"
-                                                  />
-                                                  @if (email.invalid && (email.dirty || email.touched)) {
-                                                    <div
-                                                      class="text-danger"
-                                                      >
-                                                      @if (email.errors?.['email']) {
-                                                        <div>
-                                                          Formato de email inválido
-                                                        </div>
-                                                      }
-                                                      @if (email.errors?.['maxlength']) {
-                                                        <div>
-                                                          El email no puede exceder 100 caracteres
-                                                        </div>
-                                                      }
-                                                    </div>
-                                                  }
-                                                </div>
-
-                                                <div class="mb-3">
-                                                  <label for="address" class="form-label">Dirección</label>
-                                                  <textarea
-                                                    class="form-control"
-                                                    id="address"
-                                                    rows="2"
-                                                    name="address"
-                                                    [(ngModel)]="newClient.address"
-                                                    maxlength="200"
-                                                    #address="ngModel"
-                                                  ></textarea>
-                                                  @if (address.invalid && (address.dirty || address.touched)) {
-                                                    <div
-                                                      class="text-danger"
-                                                      >
-                                                      @if (address.errors?.['maxlength']) {
-                                                        <div>
-                                                          La dirección no puede exceder 200 caracteres
-                                                        </div>
-                                                      }
-                                                    </div>
-                                                  }
-                                                </div>
-
-                                                <div class="mb-3">
-                                                  <label for="status" class="form-label">Estado *</label>
-                                                  <select
-                                                    class="form-select"
-                                                    id="status"
-                                                    name="status"
-                                                    [(ngModel)]="newClient.status"
-                                                    required
-                                                    #status="ngModel"
-                                                    >
-                                                    <option [ngValue]="1">Activo</option>
-                                                    <option [ngValue]="0">Inactivo</option>
-                                                  </select>
-                                                  @if (status.invalid && (status.dirty || status.touched)) {
-                                                    <div
-                                                      class="text-danger"
-                                                      >
-                                                      @if (status.errors?.['required']) {
-                                                        <div>
-                                                          El estado es requerido
-                                                        </div>
-                                                      }
-                                                    </div>
-                                                  }
-                                                </div>
-                                              </form>
-                                            </div>
-                                            <div class="modal-footer">
-                                              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                                                Cancelar
-                                              </button>
-                                              <button
-                                                type="button"
-                                                class="btn btn-primary"
-                                                [disabled]="clientForm.invalid || guardandoCliente"
-                                                (click)="saveClient(newClient)"
-                                                >
-                                                Guardar
-                                              </button>
-                                            </div>
-                                          </div>
-                                        </div>
-                                      </div>
-
-                                      <!-- Modal de Cierre de Caja y Confirmación de Impresión -->
-                                      <div
-                                        class="modal fade"
-                                        #cierreCajaModal
-                                        tabindex="-1"
-                                        aria-labelledby="cierreCajaModalLabel"
-                                        aria-hidden="true"
-                                        >
-                                        <div class="modal-dialog modal-dialog-centered">
-                                          <div class="modal-content bg-light">
-                                            <div class="modal-header">
-                                              <h5 class="modal-title" id="cierreCajaModalLabel">Cierre de Caja</h5>
-                                              <button
-                                                type="button"
-                                                class="btn-close"
-                                                data-bs-dismiss="modal"
-                                                aria-label="Close"
-                                              ></button>
-                                            </div>
-                                            <div class="modal-body text-center">
-                                              <div class="py-3">
-                                                <i class="bi bi-cash-stack fs-1 mb-3 text-info"></i>
-                                                <h4>Resumen de Cierre</h4>
-
-                                                <div class="table-responsive mt-3">
-                                                  <table class="table table-bordered">
-                                                    <tbody>
-                                                      <tr>
-                                                        <td class="fw-bold text-start">Hora de Apertura:</td>
-                                                        <td class="text-end">
-                                                          {{ horaApertura | date : "dd/MM/yyyy HH:mm" }}
-                                                        </td>
-                                                      </tr>
-                                                      <tr>
-                                                        <td class="fw-bold text-start">Monto de Apertura:</td>
-                                                        <td class="text-end">
-                                                          {{ montoApertura | currency : "CRC" : "₡" }}
-                                                        </td>
-                                                      </tr>
-                                                      <tr>
-                                                        <td class="fw-bold text-start">Hora de Cierre:</td>
-                                                        <td class="text-end">
-                                                          {{ fechaHoraCierre | date : "dd/MM/yyyy HH:mm" }}
-                                                        </td>
-                                                      </tr>
-                                                      <tr>
-                                                        <td class="fw-bold text-start">Cantidad de Tickets:</td>
-                                                        <td class="text-end">{{ cantidadTickets }}</td>
-                                                      </tr>
-                                                      <tr class="table-info">
-                                                        <td class="fw-bold text-start">Ingreso Efectivo:</td>
-                                                        <td class="text-end">
-                                                          {{ totalEfectivo | currency : "CRC" : "₡" }}
-                                                        </td>
-                                                      </tr>
-                                                      <tr class="table-info">
-                                                        <td class="fw-bold text-start">Ingreso Tarjeta:</td>
-                                                        <td class="text-end">
-                                                          {{ totalTarjeta | currency : "CRC" : "₡" }}
-                                                        </td>
-                                                      </tr>
-                                                      <tr class="table-info">
-                                                        <td class="fw-bold text-start">Ingreso Sinpe:</td>
-                                                        <td class="text-end">
-                                                          {{ totalSinpe | currency : "CRC" : "₡" }}
-                                                        </td>
-                                                      </tr>
-                                                      <tr class="table-info">
-                                                        <td class="fw-bold text-start">Total Ventas:</td>
-                                                        <td class="text-end fw-bold">
-                                                          {{ totalBills | currency : "CRC" : "₡" }}
-                                                        </td>
-                                                      </tr>
-                                                      <tr class="table-warning">
-                                                        <td class="fw-bold text-start">Efectivo Esperado:</td>
-                                                        <td class="text-end">
-                                                          {{ totalEfectivo + montoApertura | currency : "CRC" : "₡" }}
-                                                        </td>
-                                                      </tr>
-                                                      <tr class="table-warning">
-                                                        <td class="fw-bold text-start">Tarjeta Esperado:</td>
-                                                        <td class="text-end">
-                                                          {{ totalTarjeta | currency : "CRC" : "₡" }}
-                                                        </td>
-                                                      </tr>
-                                                      <tr class="table-warning">
-                                                        <td class="fw-bold text-start">Sinpe Esperado:</td>
-                                                        <td class="text-end">
-                                                          {{ totalSinpe | currency : "CRC" : "₡" }}
-                                                        </td>
-                                                      </tr>
-                                                      <tr class="table-warning">
-                                                        <td class="fw-bold text-start">Total Esperado:</td>
-                                                        <td class="text-end fw-bold">
-                                                          {{ totalBills + montoApertura | currency : "CRC" : "₡" }}
-                                                        </td>
-                                                      </tr>
-                                                    </tbody>
-                                                  </table>
-                                                </div>
-
-                                                <p class="mt-3">¿Desea imprimir el cierre de caja?</p>
-                                              </div>
-                                            </div>
-                                            <div class="modal-footer justify-content-center">
-                                              <button
-                                                type="button"
-                                                class="btn btn-info w-25"
-                                                (click)="printCierreCaja()"
-                                                >
-                                                Imprimir
-                                              </button>
-                                              <button
-                                                type="button"
-                                                class="btn btn-primary w-25"
-                                                (click)="confirmCierreCaja()"
-                                                >
-                                                Cerrar Caja
-                                              </button>
-                                            </div>
-                                          </div>
-                                        </div>
-                                      </div>
+<div
+  class="modal fade"
+  #cierreCajaModal
+  tabindex="-1"
+  aria-labelledby="cierreCajaModalTitulo"
+  aria-hidden="true"
+  >
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="cierreCajaModalTitulo">Cerrar caja</h2>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Cerrar"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <table class="table resumen mb-0">
+          <tbody>
+            <tr>
+              <th scope="row">Apertura</th>
+              <td>{{ horaApertura | date : "dd/MM/yyyy HH:mm" }}</td>
+            </tr>
+            <tr>
+              <th scope="row">Cierre</th>
+              <td>{{ fechaHoraCierre | date : "dd/MM/yyyy HH:mm" }}</td>
+            </tr>
+            <tr>
+              <th scope="row">Tiquetes</th>
+              <td>{{ cantidadTickets }}</td>
+            </tr>
+            <tr>
+              <th scope="row">Ventas en efectivo</th>
+              <td>{{ totalEfectivo | currency : "CRC" : "₡" : "1.0-2" }}</td>
+            </tr>
+            <tr>
+              <th scope="row">Ventas con tarjeta</th>
+              <td>{{ totalTarjeta | currency : "CRC" : "₡" : "1.0-2" }}</td>
+            </tr>
+            <tr>
+              <th scope="row">Ventas por SINPE</th>
+              <td>{{ totalSinpe | currency : "CRC" : "₡" : "1.0-2" }}</td>
+            </tr>
+            <tr class="fw-bold">
+              <th scope="row">Total de ventas</th>
+              <td>{{ totalBills | currency : "CRC" : "₡" : "1.0-2" }}</td>
+            </tr>
+            <tr>
+              <th scope="row">Monto de apertura</th>
+              <td>{{ montoApertura | currency : "CRC" : "₡" : "1.0-2" }}</td>
+            </tr>
+            <tr class="resumen-clave">
+              <th scope="row">Efectivo esperado en caja</th>
+              <td>{{ totalEfectivo + montoApertura | currency : "CRC" : "₡" : "1.0-2" }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [disabled]="imprimiendo"
+          (click)="printCierreCaja()"
+          >
+          Imprimir
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="confirmCierreCaja()"
+          >
+          Cerrar caja
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -12,4 +12,5 @@ export interface Bill {
   cliente?: string | null;
   cajero?: string | null;
   motivoAnulacion?: string | null;
+  idCaja?: number | null; // Sin caja: venta antigua, no mueve inventario
 }

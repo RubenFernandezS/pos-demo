@@ -23,6 +23,8 @@ import { LoginComponent } from './component/login/login.component';
 import { JwtInterceptor } from './security/jwt.interceptor';
 import { UserComponent } from './component/user/user.component';
 import { PaginadorComponent } from './component/paginador/paginador.component';
+import { AvisosComponent } from './component/avisos/avisos.component';
+import { DialogoComponent } from './component/dialogo/dialogo.component';
 
 @NgModule({
   declarations: [
@@ -39,6 +41,8 @@ import { PaginadorComponent } from './component/paginador/paginador.component';
     LoginComponent,
     UserComponent,
     PaginadorComponent,
+    AvisosComponent,
+    DialogoComponent,
   ],
   imports: [BrowserModule, AppRoutingModule, FormsModule, ReactiveFormsModule],
   providers: [

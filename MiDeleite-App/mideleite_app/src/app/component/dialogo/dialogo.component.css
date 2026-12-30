@@ -1,0 +1,27 @@
+dialog {
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  border: none;
+  border-radius: 16px;
+  color: var(--cacao);
+}
+
+dialog::backdrop {
+  background: rgb(59 33 23 / 50%);
+}
+
+h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.acciones .btn {
+  min-height: 44px;
+}
