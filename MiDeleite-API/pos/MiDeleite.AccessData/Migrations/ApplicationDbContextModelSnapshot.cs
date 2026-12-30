@@ -69,11 +69,13 @@ namespace MiDeleite.AccessData.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");
 
-                    b.Property<int>("NoReferenciaSinpe")
-                        .HasColumnType("int");
+                    b.Property<string>("NoReferenciaSinpe")
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
 
-                    b.Property<int>("NoReferenciaTarjeta")
-                        .HasColumnType("int");
+                    b.Property<string>("NoReferenciaTarjeta")
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
 
                     b.Property<int>("Status")
                         .IsConcurrencyToken()
@@ -263,6 +265,51 @@ namespace MiDeleite.AccessData.Migrations
                         .HasDatabaseName("FK_Products_Concept_IdProduct");
 
                     b.ToTable("Concept");
+                });
+
+            modelBuilder.Entity("MiDeleite.Models.Negocio", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Cedula")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Direccion")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Mensaje")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Propietario")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Telefono")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Negocio");
                 });
 
             modelBuilder.Entity("MiDeleite.Models.Product", b =>

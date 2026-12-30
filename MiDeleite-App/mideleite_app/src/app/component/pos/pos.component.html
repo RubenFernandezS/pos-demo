@@ -310,31 +310,27 @@
               <label class="form-label" for="referenciaTarjeta">Número de referencia de la tarjeta</label>
               <input
                 class="form-control form-control-lg"
-                type="number"
-                inputmode="numeric"
+                type="text"
+                inputmode="text"
+                maxlength="30"
                 id="referenciaTarjeta"
                 name="referenciaTarjeta"
                 autocomplete="off"
                 [(ngModel)]="referenciaTarjeta"
                 />
-              @if (referenciaMuyLarga(referenciaTarjeta)) {
-                <div class="text-danger">Use solo los últimos 9 dígitos</div>
-              }
             }
             @case ('sinpe') {
               <label class="form-label" for="referenciaSinpe">Número de referencia del SINPE</label>
               <input
                 class="form-control form-control-lg"
-                type="number"
+                type="text"
                 inputmode="numeric"
+                maxlength="30"
                 id="referenciaSinpe"
                 name="referenciaSinpe"
                 autocomplete="off"
                 [(ngModel)]="referenciaSinpe"
                 />
-              @if (referenciaMuyLarga(referenciaSinpe)) {
-                <div class="text-danger">Use solo los últimos 9 dígitos</div>
-              }
             }
             @case ('dividido') {
               <div class="partes">
@@ -410,16 +406,14 @@
               <label class="form-label" for="referenciaTarjeta">Número de referencia de la tarjeta</label>
               <input
                 class="form-control form-control-lg"
-                type="number"
-                inputmode="numeric"
+                type="text"
+                inputmode="text"
+                maxlength="30"
                 id="referenciaTarjeta"
                 name="referenciaTarjeta"
                 autocomplete="off"
                 [(ngModel)]="referenciaTarjeta"
                 />
-              @if (referenciaMuyLarga(referenciaTarjeta)) {
-                <div class="text-danger">Use solo los últimos 9 dígitos</div>
-              }
                 </div>
               }
               @if (montoSinpe > 0) {
@@ -427,16 +421,14 @@
               <label class="form-label" for="referenciaSinpe">Número de referencia del SINPE</label>
               <input
                 class="form-control form-control-lg"
-                type="number"
+                type="text"
                 inputmode="numeric"
+                maxlength="30"
                 id="referenciaSinpe"
                 name="referenciaSinpe"
                 autocomplete="off"
                 [(ngModel)]="referenciaSinpe"
                 />
-              @if (referenciaMuyLarga(referenciaSinpe)) {
-                <div class="text-danger">Use solo los últimos 9 dígitos</div>
-              }
                 </div>
               }
               <p class="vuelto" [class.vuelto-falta]="montoFaltante !== 0" aria-live="polite">

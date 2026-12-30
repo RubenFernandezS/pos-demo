@@ -12,6 +12,7 @@ namespace MiDeleite.AccessData.Data.Repository.IRepository
         IConceptRepository Concept { get; }
         ICierreCajaRepository CierreCaja { get; }
         IUserRepository User { get; }
+        INegocioRepository Negocio { get; }
 
         void Save();
     }

@@ -24,6 +24,7 @@ export class HeaderComponent implements OnDestroy {
       ? [
           { ruta: '/categoria', nombre: 'Categorías' },
           { ruta: '/user', nombre: 'Usuarios' },
+          { ruta: '/negocio', nombre: 'Negocio' },
         ]
       : []),
   ];

@@ -9,8 +9,8 @@ namespace MiDeleite.Models.DTOs
         public decimal MontoEfectivo { get; set; }
         public decimal MontoTarjeta { get; set; }
         public decimal MontoSinpe { get; set; }
-        public int NoReferenciaTarjeta { get; set; }
-        public int NoReferenciaSinpe { get; set; }
+        public string? NoReferenciaTarjeta { get; set; }
+        public string? NoReferenciaSinpe { get; set; }
     }
 
     public class LineaVentaDTO

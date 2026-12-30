@@ -18,6 +18,7 @@ namespace MiDeleite.AccessData.Data
         public DbSet<Concept> Concept { get; set; }
         public DbSet<CierresCaja> CierresCaja { get; set; }
         public DbSet<User> User { get; set; }
+        public DbSet<Negocio> Negocio { get; set; }
 
         protected override void OnModelCreating(ModelBuilder mb)
         {
@@ -53,6 +54,8 @@ namespace MiDeleite.AccessData.Data
                 e.Property(b => b.MontoEfectivo).HasPrecision(18, 2);
                 e.Property(b => b.MontoTarjeta).HasPrecision(18, 2);
                 e.Property(b => b.MontoSinpe).HasPrecision(18, 2);
+                e.Property(b => b.NoReferenciaTarjeta).HasMaxLength(Models.Bill.MaxReferencia);
+                e.Property(b => b.NoReferenciaSinpe).HasMaxLength(Models.Bill.MaxReferencia);
                 e.Property(b => b.Status).IsConcurrencyToken(); // no anular dos veces
                 e.Property(b => b.IdUser).HasMaxLength(10);
                 e.Property(b => b.MotivoAnulacion).HasMaxLength(AnularDTO.MaxMotivo);
@@ -106,6 +109,18 @@ namespace MiDeleite.AccessData.Data
                 e.Property(u => u.Password).HasMaxLength(400);
                 e.Property(u => u.Role).HasMaxLength(45);
                 e.HasIndex(u => u.UserName).IsUnique().HasDatabaseName("userName_UNIQUE");
+            });
+
+            mb.Entity<Negocio>(e =>
+            {
+                e.Property(n => n.Id).ValueGeneratedNever();
+                e.Property(n => n.Nombre).HasMaxLength(100);
+                e.Property(n => n.Propietario).HasMaxLength(100);
+                e.Property(n => n.Cedula).HasMaxLength(20);
+                e.Property(n => n.Direccion).HasMaxLength(200);
+                e.Property(n => n.Telefono).HasMaxLength(20);
+                e.Property(n => n.Email).HasMaxLength(100);
+                e.Property(n => n.Mensaje).HasMaxLength(200);
             });
         }
     }

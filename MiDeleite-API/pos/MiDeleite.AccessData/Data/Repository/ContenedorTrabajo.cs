@@ -21,6 +21,7 @@ namespace MiDeleite.AccessData.Data.Repository
             Concept = new ConceptRepository(_context);
             CierreCaja = new CierreCajaRepository(_context);
             User = new UserRepository(_context);
+            Negocio = new NegocioRepository(_context);
         }
 
         //Agregar los demás 
@@ -37,6 +38,8 @@ namespace MiDeleite.AccessData.Data.Repository
         public ICierreCajaRepository CierreCaja { get; private set; }
 
         public IUserRepository User { get; private set; }
+
+        public INegocioRepository Negocio { get; private set; }
 
         public void Dispose()
         {

@@ -1,5 +1,5 @@
 import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
-import { Observable, Subscription } from 'rxjs';
+import { firstValueFrom, Observable, Subscription } from 'rxjs';
 import { Bill } from '../../models/bill';
 import { Concept } from '../../models/concept';
 import { paginaVacia } from '../../models/pagina';
@@ -14,6 +14,9 @@ import { diaCR, haceUnMesCR } from 'src/app/utils/fecha';
 import { escaparHtml } from 'src/app/utils/html';
 import { mensajeError } from 'src/app/utils/http';
 import { imprimirHtml } from 'src/app/utils/imprimir';
+import { encabezadoTiquete, pieTiquete } from 'src/app/utils/tiquete';
+import { Negocio } from 'src/app/models/negocio';
+import { NegocioService } from 'src/app/services/negocio.service';
 import { colones } from 'src/app/utils/monto';
 
 declare var bootstrap: any;
@@ -52,7 +55,8 @@ export class BillingComponent implements OnInit {
     private conceptService: ConceptService,
     private authService: AuthService,
     private avisos: AvisosService,
-    private dialogo: DialogoService
+    private dialogo: DialogoService,
+    private negocioService: NegocioService
   ) {
     //this.userrole = authService.userData.role;
     this.userrole = authService.userData?.role || '';
@@ -110,8 +114,8 @@ export class BillingComponent implements OnInit {
       montoEfectivo: 0,
       montoTarjeta: 0,
       montoSinpe: 0,
-      noReferenciaTarjeta: 0,
-      noReferenciaSinpe: 0,
+      noReferenciaTarjeta: null,
+      noReferenciaSinpe: null,
     };
   }
 
@@ -148,7 +152,8 @@ export class BillingComponent implements OnInit {
   // Método para imprimir el ticket
   private async printTicket(bill: Bill): Promise<void> {
     try {
-      await imprimirHtml(this.generateTicketHTML(bill));
+      const negocio = await firstValueFrom(this.negocioService.get());
+      await imprimirHtml(this.generateTicketHTML(bill, negocio));
       this.viewModal.hide();
     } catch (error) {
       console.error('Error al imprimir', error);
@@ -157,7 +162,7 @@ export class BillingComponent implements OnInit {
   }
 
   // Método para generar el HTML del ticket
-  private generateTicketHTML(bill: Bill): string {
+  private generateTicketHTML(bill: Bill, negocio: Negocio): string {
     // Obtener la fecha y hora actual
     const now = new Date();
     const dateStr = now.toLocaleDateString();
@@ -223,14 +228,7 @@ export class BillingComponent implements OnInit {
         </style>
       </head>
       <body>
-        <div class="ticket-header">
-          <div class="company-name"><strong>MiDeleite</strong></div>
-          <div>Propietario</div>
-          <div>Ced: 0</div>
-          <div>Dirección</div>
-          <div>Teléfono: 0</div>
-          <div>Email: correo@ejemplo.test</div>
-        </div>
+        ${encabezadoTiquete(negocio)}
 
         <div class="ticket-info">
           <div>Fecha: ${billDateStr} Hora: ${timeStr}</div>
@@ -295,11 +293,11 @@ export class BillingComponent implements OnInit {
     }
     if (bill.montoTarjeta > 0) {
       ticketHTML += `<div>Tarjeta: ${colones(bill.montoTarjeta)}</div>`;
-      ticketHTML += `<div>Ref. Tarjeta: ${bill.noReferenciaTarjeta}</div>`;
+      ticketHTML += `<div>Ref. Tarjeta: ${escaparHtml(bill.noReferenciaTarjeta)}</div>`;
     }
     if (bill.montoSinpe > 0) {
       ticketHTML += `<div>Sinpe: ${colones(bill.montoSinpe)}</div>`;
-      ticketHTML += `<div>Ref. Sinpe: ${bill.noReferenciaSinpe}</div>`;
+      ticketHTML += `<div>Ref. Sinpe: ${escaparHtml(bill.noReferenciaSinpe)}</div>`;
     }
 
     ticketHTML += `
@@ -320,9 +318,7 @@ export class BillingComponent implements OnInit {
     ticketHTML += `
         </div>
 
-        <div class="footer">
-          <p>¡Gracias por su compra!</p>
-        </div>
+        ${pieTiquete(negocio)}
       </body>
       </html>
     `;

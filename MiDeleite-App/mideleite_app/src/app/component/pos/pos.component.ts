@@ -4,6 +4,7 @@ import {
   OnInit,
   ViewChild,
 } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { Category } from 'src/app/models/category';
 import { CategoryService } from 'src/app/services/category.service';
 import { Product } from 'src/app/models/product';
@@ -20,6 +21,9 @@ import { escaparHtml } from 'src/app/utils/html';
 import { AvisosService } from 'src/app/services/avisos.service';
 import { mensajeError } from 'src/app/utils/http';
 import { imprimirHtml } from 'src/app/utils/imprimir';
+import { encabezadoTiquete, pieTiquete } from 'src/app/utils/tiquete';
+import { Negocio } from 'src/app/models/negocio';
+import { NegocioService } from 'src/app/services/negocio.service';
 import { colones, redondear } from 'src/app/utils/monto';
 import { normalizar } from 'src/app/utils/texto';
 
@@ -28,7 +32,6 @@ declare var bootstrap: any;
 type Metodo = 'efectivo' | 'tarjeta' | 'sinpe' | 'dividido';
 
 const SABORES = 6; // Colores de categoría definidos en pos.component.css
-const MAX_REFERENCIA = 2147483647; // La API las guarda como entero
 
 @Component({
     selector: 'app-pos',
@@ -66,8 +69,8 @@ export class PosComponent implements OnInit {
   public metodo: Metodo = 'efectivo';
   public recibido: number | null = 0; // Efectivo que entrega el cliente
   private contandoBilletes: boolean = false;
-  public referenciaTarjeta: number | null = null;
-  public referenciaSinpe: number | null = null;
+  public referenciaTarjeta: string = '';
+  public referenciaSinpe: string = '';
   public montoEfectivo: number = 0;
   public montoTarjeta: number = 0;
   public montoSinpe: number = 0;
@@ -107,7 +110,8 @@ export class PosComponent implements OnInit {
     private clientServices: ClientService,
     private billServices: BillService,
     private cierreCajaServices: CierrecajaService,
-    private avisos: AvisosService
+    private avisos: AvisosService,
+    private negocioService: NegocioService
   ) {}
 
   ngOnInit() {
@@ -191,8 +195,8 @@ export class PosComponent implements OnInit {
     this.montoEfectivo = 0;
     this.montoTarjeta = 0;
     this.montoSinpe = 0;
-    this.referenciaTarjeta = null;
-    this.referenciaSinpe = null;
+    this.referenciaTarjeta = '';
+    this.referenciaSinpe = '';
     this.montoExacto();
     this.billModal.show();
   }
@@ -259,8 +263,8 @@ export class PosComponent implements OnInit {
       montoEfectivo: this.montoEfectivo,
       montoTarjeta: this.montoTarjeta,
       montoSinpe: this.montoSinpe,
-      noReferenciaTarjeta: (this.montoTarjeta && this.referenciaTarjeta) || 0,
-      noReferenciaSinpe: (this.montoSinpe && this.referenciaSinpe) || 0,
+      noReferenciaTarjeta: this.montoTarjeta ? this.referenciaTarjeta : null,
+      noReferenciaSinpe: this.montoSinpe ? this.referenciaSinpe : null,
     };
   }
 
@@ -485,23 +489,13 @@ export class PosComponent implements OnInit {
       if (this.montoFaltante > 0) return 'Falta asignar parte del total';
       if (this.montoFaltante < 0) return 'Los montos superan el total';
     }
-    if (conTarjeta && !this.referenciaValida(this.referenciaTarjeta)) {
+    if (conTarjeta && !this.referenciaTarjeta.trim()) {
       return 'Escriba el número de referencia de la tarjeta';
     }
-    if (conSinpe && !this.referenciaValida(this.referenciaSinpe)) {
+    if (conSinpe && !this.referenciaSinpe.trim()) {
       return 'Escriba el número de referencia del SINPE';
     }
     return null;
-  }
-
-  private referenciaValida(valor: number | null): boolean {
-    return (
-      Number.isInteger(valor) && valor! > 0 && valor! <= MAX_REFERENCIA
-    );
-  }
-
-  public referenciaMuyLarga(valor: number | null): boolean {
-    return (valor ?? 0) > MAX_REFERENCIA;
   }
 
   // Al dejar "Dividido" se descartan los montos escritos
@@ -608,7 +602,8 @@ export class PosComponent implements OnInit {
     if (this.imprimiendo) return;
     this.imprimiendo = true;
     try {
-      await imprimirHtml(this.generateTicketHTML());
+      const negocio = await firstValueFrom(this.negocioService.get());
+      await imprimirHtml(this.generateTicketHTML(negocio));
       this.closeAndClear();
     } catch (error) {
       console.error('Error al imprimir', error);
@@ -619,7 +614,7 @@ export class PosComponent implements OnInit {
   }
 
   // Método para generar el HTML del ticket
-  private generateTicketHTML(): string {
+  private generateTicketHTML(negocio: Negocio): string {
     // Obtener la fecha y hora actual
     const now = new Date();
     const dateStr = now.toLocaleDateString();
@@ -682,14 +677,7 @@ export class PosComponent implements OnInit {
         </style>
       </head>
       <body>
-        <div class="ticket-header">
-          <div class="company-name"><strong>MiDeleite</strong></div>
-          <div>Propietario</div>
-          <div>Ced: 0</div>
-          <div>Dirección</div>
-          <div>Teléfono: 0</div>
-          <div>Email: correo@ejemplo.test</div>
-        </div>
+        ${encabezadoTiquete(negocio)}
 
         <div class="ticket-info">
           <div>Fecha: ${dateStr} Hora: ${timeStr}</div>
@@ -747,11 +735,11 @@ export class PosComponent implements OnInit {
       }
       if (this.montoTarjeta > 0) {
         ticketHTML += `<div>Tarjeta: ${colones(this.montoTarjeta)}</div>`;
-        ticketHTML += `<div>Ref. Tarjeta: ${this.referenciaTarjeta}</div>`;
+        ticketHTML += `<div>Ref. Tarjeta: ${escaparHtml(this.referenciaTarjeta)}</div>`;
       }
       if (this.montoSinpe > 0) {
         ticketHTML += `<div>Sinpe: ${colones(this.montoSinpe)}</div>`;
-        ticketHTML += `<div>Ref. Sinpe: ${this.referenciaSinpe}</div>`;
+        ticketHTML += `<div>Ref. Sinpe: ${escaparHtml(this.referenciaSinpe)}</div>`;
       }
     } else {
       // Si el pago es con un solo método
@@ -764,12 +752,12 @@ export class PosComponent implements OnInit {
       } else if (this.metodo === 'tarjeta') {
         ticketHTML += `
           <div>Tarjeta</div>
-          <div>Ref: ${this.referenciaTarjeta}</div>
+          <div>Ref: ${escaparHtml(this.referenciaTarjeta)}</div>
         `;
       } else if (this.metodo === 'sinpe') {
         ticketHTML += `
           <div>Sinpe</div>
-          <div>Ref: ${this.referenciaSinpe}</div>
+          <div>Ref: ${escaparHtml(this.referenciaSinpe)}</div>
         `;
       }
     }
@@ -796,9 +784,7 @@ export class PosComponent implements OnInit {
     ticketHTML += `
         </div>
 
-        <div class="footer">
-          <p>¡Gracias por su compra!</p>
-        </div>
+        ${pieTiquete(negocio)}
       </body>
       </html>
     `;
@@ -830,7 +816,8 @@ export class PosComponent implements OnInit {
     if (this.imprimiendo) return;
     this.imprimiendo = true;
     try {
-      await imprimirHtml(this.generateCierreCajaHTML());
+      const negocio = await firstValueFrom(this.negocioService.get());
+      await imprimirHtml(this.generateCierreCajaHTML(negocio));
     } catch (error) {
       console.error('Error al imprimir', error);
       this.avisos.error('No se pudo imprimir el cierre de caja');
@@ -840,7 +827,7 @@ export class PosComponent implements OnInit {
   }
 
   // Método para generar el HTML del cierre de caja
-  private generateCierreCajaHTML(): string {
+  private generateCierreCajaHTML(negocio: Negocio): string {
     // Formatear fechas
     const formatoFecha = (fecha: Date): string => {
       return fecha.toLocaleString('es-CR', {
@@ -909,11 +896,7 @@ export class PosComponent implements OnInit {
       </style>
     </head>
     <body>
-      <div class="ticket-header">
-        <div class="company-name">MiDeleite</div>
-        <div>Propietario</div>
-        <div>Ced: 0</div>
-      </div>
+      ${encabezadoTiquete(negocio, false)}
 
       <div class="ticket-title">CIERRE DE CAJA</div>
 

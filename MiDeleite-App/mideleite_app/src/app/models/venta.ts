@@ -6,6 +6,6 @@ export interface Venta {
   montoEfectivo: number;
   montoTarjeta: number;
   montoSinpe: number;
-  noReferenciaTarjeta: number;
-  noReferenciaSinpe: number;
+  noReferenciaTarjeta: string | null;
+  noReferenciaSinpe: string | null;
 }

@@ -23,6 +23,7 @@ import { LoginComponent } from './component/login/login.component';
 import { JwtInterceptor } from './security/jwt.interceptor';
 import { UserComponent } from './component/user/user.component';
 import { PaginadorComponent } from './component/paginador/paginador.component';
+import { NegocioComponent } from './component/negocio/negocio.component';
 import { CategoryComponent } from './component/category/category.component';
 import { AvisosComponent } from './component/avisos/avisos.component';
 import { DialogoComponent } from './component/dialogo/dialogo.component';
@@ -43,6 +44,7 @@ import { DialogoComponent } from './component/dialogo/dialogo.component';
     UserComponent,
     PaginadorComponent,
     CategoryComponent,
+    NegocioComponent,
     AvisosComponent,
     DialogoComponent,
   ],

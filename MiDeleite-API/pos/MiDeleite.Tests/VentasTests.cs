@@ -112,6 +112,32 @@ public class VentasTests : IDisposable
     }
 
     [Fact]
+    public async Task Las_referencias_se_guardan_completas()
+    {
+        var c = await ConCaja("cajero");
+        object Dividida(string tarjeta, string sinpe) => new
+        {
+            claveVenta = Guid.NewGuid(), idClient = 1, montoTarjeta = 200, montoSinpe = 1000,
+            noReferenciaTarjeta = tarjeta, noReferenciaSinpe = sinpe, lineas = new[] { Linea(2, 1) }
+        };
+        const string sinpe = "2026123015283010123456789"; // 25 dígitos
+
+        var bill = await Json(await Vender(c, Dividida(" 00A7-91 ", sinpe)));
+        Assert.Equal("00A7-91", bill.GetProperty("noReferenciaTarjeta").GetString());
+        Assert.Equal(sinpe, bill.GetProperty("noReferenciaSinpe").GetString());
+
+        await Rechazada(await Vender(c, Dividida(" ", sinpe)), HttpStatusCode.BadRequest, "Falta el número de referencia de la tarjeta");
+        await Rechazada(await Vender(c, Dividida("1", new string('9', 31))), HttpStatusCode.BadRequest, "exceder 30");
+
+        // Sin ese método de pago, la referencia no se guarda
+        var efectivo = await Json(await Vender(c, new
+        {
+            claveVenta = Guid.NewGuid(), idClient = 1, montoEfectivo = 1200, noReferenciaSinpe = sinpe, lineas = new[] { Linea(2, 1) }
+        }));
+        Assert.Equal(JsonValueKind.Null, efectivo.GetProperty("noReferenciaSinpe").ValueKind);
+    }
+
+    [Fact]
     public async Task Repetir_el_mismo_cobro_no_duplica()
     {
         var c = await ConCaja("cajero");
@@ -159,7 +185,7 @@ public class VentasTests : IDisposable
         await Json(await Vender(jefe, new
         {
             claveVenta = Guid.NewGuid(), idClient = 1, montoEfectivo = 200, montoTarjeta = 400, montoSinpe = 600,
-            noReferenciaTarjeta = 11, noReferenciaSinpe = 22, lineas = new[] { Linea(2, 1) }
+            noReferenciaTarjeta = "11", noReferenciaSinpe = "22", lineas = new[] { Linea(2, 1) }
         }));
         await Json(await Vender(jefe, Venta(500.10m, Linea(1, 1))));
         var anulada = await Json(await Vender(jefe, Venta(1200, Linea(2, 1))));

@@ -62,7 +62,7 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 
 **App** (Angular 21, NgModules con zone.js, Bootstrap 5; Angular 22 exige Node 24.15 o posterior): un componente por pantalla en `src/app/component` y un servicio HTTP por recurso en `src/app/services`.
 - No usar `alert`, `confirm` ni `prompt`: `AvisosService` muestra avisos (los de error quedan hasta cerrarlos) y `DialogoService` pide confirmación o un texto; ambos se dibujan en `app.component.html`.
-- Los tiquetes se imprimen con `imprimirHtml` (`utils/imprimir.ts`).
+- Los tiquetes se imprimen con `imprimirHtml` (`utils/imprimir.ts`). El encabezado y el pie salen de `utils/tiquete.ts` con los datos del negocio (`GET /Negocio`, una sola fila, editable por el administrador en `/negocio`), que se piden al imprimir. No escribir datos reales del negocio en el código.
 - Los colores están como variables en `src/styles.css`, tomados del logo. La letra es Baloo 2, instalada por npm; otra fuente debe incluir el símbolo ₡.
 - El punto de venta debe verse sin desplazar la página en computadora y tableta (horizontal y vertical); por debajo de 700 px la cuenta va debajo de los productos. Cada categoría usa uno de 6 colores (`sabor-N`) según su orden.
 
@@ -71,6 +71,7 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 - Cada usuario tiene como máximo una caja abierta (`CierresCaja` con `HoraCierre` nula; lo garantiza el índice único de `AbiertaPor`) y no se vende sin ella. `Version` cambia con cada venta o anulación, y el cierre se rechaza si no coincide con el resumen que vio el usuario.
 - Cerrar la caja propia exige `EfectivoContado`; al cerrar la de otro es opcional. La diferencia (contado − ventas en efectivo − apertura) no se guarda: se calcula al mostrarla.
 - El administrador puede cerrar la caja de otro usuario (`POST /CierreCaja/{id}/cerrar`, en Reportes > Cierres); `IdUserCierre` guarda quién la cerró.
+- Las referencias de tarjeta y SINPE son texto de hasta 30 caracteres (la de SINPE tiene 25 dígitos), nulas si no se usó ese método.
 - Anular exige motivo y devuelve inventario; activar lo vuelve a descontar. Las facturas sin `IdCaja` son anteriores a este flujo y no mueven inventario. Un cierre ya hecho no se recalcula.
 - `Reintentos.Ejecutar` repite la operación ante conflictos. Guardar siempre en el orden caja → productos → factura: otro orden produce bloqueos mutuos en MySQL que las pruebas en memoria no detectan.
 - Las fechas se guardan en UTC. En la App, los días de los filtros salen de `src/app/utils/fecha.ts` (hora de Costa Rica), no de `toISOString()`.
@@ -82,5 +83,3 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 Las fases 1 (acceso seguro), 2 (ventas y caja), 3 (errores y rendimiento) y 4 (interfaz, categorías, efectivo contado y existencias bajas) están terminadas. No tomar estos comportamientos como intencionales ni copiarlos.
 
 - El punto de venta carga todos los productos y clientes.
-- Los números de referencia de tarjeta y SINPE se guardan como `int`: no admiten más de 9 dígitos seguros, letras ni ceros a la izquierda.
-- Los datos del negocio están escritos y repetidos en las plantillas de tiquete.

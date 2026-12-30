@@ -1,0 +1,104 @@
+<div class="container-fluid mt-4">
+  <h2>Datos del negocio</h2>
+  <p>Salen en los tiquetes. Lo que deje vacío no se imprime.</p>
+
+  @if (error) {
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
+  }
+
+  @if (negocio) {
+    <form class="row g-3 mb-4" style="max-width: 800px" (ngSubmit)="guardar()">
+      <div class="col-12">
+        <label class="form-label" for="nombre">Nombre *</label>
+        <input
+          class="form-control"
+          type="text"
+          id="nombre"
+          name="nombre"
+          maxlength="100"
+          [(ngModel)]="negocio.nombre"
+          required
+          />
+      </div>
+      <div class="col-md-8">
+        <label class="form-label" for="propietario">Propietario</label>
+        <input
+          class="form-control"
+          type="text"
+          id="propietario"
+          name="propietario"
+          maxlength="100"
+          [(ngModel)]="negocio.propietario"
+          />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="cedula">Cédula</label>
+        <input
+          class="form-control"
+          type="text"
+          id="cedula"
+          name="cedula"
+          maxlength="20"
+          [(ngModel)]="negocio.cedula"
+          />
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="direccion">Dirección</label>
+        <input
+          class="form-control"
+          type="text"
+          id="direccion"
+          name="direccion"
+          maxlength="200"
+          [(ngModel)]="negocio.direccion"
+          />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="telefono">Teléfono</label>
+        <input
+          class="form-control"
+          type="text"
+          id="telefono"
+          name="telefono"
+          maxlength="20"
+          [(ngModel)]="negocio.telefono"
+          inputmode="tel"
+          />
+      </div>
+      <div class="col-md-8">
+        <label class="form-label" for="email">Correo</label>
+        <input
+          class="form-control"
+          type="text"
+          id="email"
+          name="email"
+          maxlength="100"
+          [(ngModel)]="negocio.email"
+          inputmode="email"
+          />
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="mensaje">Mensaje al final del tiquete de venta</label>
+        <input
+          class="form-control"
+          type="text"
+          id="mensaje"
+          name="mensaje"
+          maxlength="200"
+          [(ngModel)]="negocio.mensaje"
+          />
+      </div>
+      <div class="col-12">
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="guardando || !negocio.nombre.trim()"
+          >
+          {{ guardando ? "Guardando..." : "Guardar" }}
+        </button>
+      </div>
+    </form>
+  } @else if (!error) {
+    <p>Cargando...</p>
+  }
+</div>

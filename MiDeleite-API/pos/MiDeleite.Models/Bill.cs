@@ -17,8 +17,11 @@ namespace MiDeleite.Models
         public decimal MontoTarjeta { get; set; }
         public decimal MontoSinpe { get; set; }
 
-        public int NoReferenciaTarjeta { get; set; }
-        public int NoReferenciaSinpe { get; set; }
+        // Texto: la de SINPE tiene 25 dígitos y otras empiezan con cero o llevan letras.
+        // Vacías si no se pagó con ese método.
+        public const int MaxReferencia = 30;
+        public string? NoReferenciaTarjeta { get; set; }
+        public string? NoReferenciaSinpe { get; set; }
 
         // Vacíos en las facturas anteriores a la caja en el servidor,
         // que tampoco descontaron inventario.

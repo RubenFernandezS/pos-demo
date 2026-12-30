@@ -44,8 +44,8 @@ namespace mideleite_api.Servicios
                     MontoEfectivo = venta.MontoEfectivo,
                     MontoTarjeta = venta.MontoTarjeta,
                     MontoSinpe = venta.MontoSinpe,
-                    NoReferenciaTarjeta = venta.MontoTarjeta > 0 ? venta.NoReferenciaTarjeta : 0,
-                    NoReferenciaSinpe = venta.MontoSinpe > 0 ? venta.NoReferenciaSinpe : 0
+                    NoReferenciaTarjeta = venta.MontoTarjeta > 0 ? venta.NoReferenciaTarjeta!.Trim() : null,
+                    NoReferenciaSinpe = venta.MontoSinpe > 0 ? venta.NoReferenciaSinpe!.Trim() : null
                 };
 
                 foreach (var (idProduct, cantidad) in cantidades)
@@ -153,10 +153,17 @@ namespace mideleite_api.Servicios
                 throw ReglaNegocioException.Invalida($"Las cantidades deben estar entre 1 y {MaxCantidad}.");
             if (v.MontoEfectivo < 0 || v.MontoTarjeta < 0 || v.MontoSinpe < 0)
                 throw ReglaNegocioException.Invalida("Los montos no pueden ser negativos.");
-            if (v.MontoTarjeta > 0 && v.NoReferenciaTarjeta <= 0)
-                throw ReglaNegocioException.Invalida("Falta el número de referencia de la tarjeta.");
-            if (v.MontoSinpe > 0 && v.NoReferenciaSinpe <= 0)
-                throw ReglaNegocioException.Invalida("Falta el número de referencia de Sinpe.");
+            if (v.MontoTarjeta > 0) ValidarReferencia(v.NoReferenciaTarjeta, "de la tarjeta");
+            if (v.MontoSinpe > 0) ValidarReferencia(v.NoReferenciaSinpe, "de Sinpe");
+        }
+
+        private static void ValidarReferencia(string? referencia, string metodo)
+        {
+            if (string.IsNullOrWhiteSpace(referencia))
+                throw ReglaNegocioException.Invalida($"Falta el número de referencia {metodo}.");
+            if (referencia.Trim().Length > Bill.MaxReferencia)
+                throw ReglaNegocioException.Invalida(
+                    $"El número de referencia {metodo} no puede exceder {Bill.MaxReferencia} caracteres.");
         }
     }
 }
