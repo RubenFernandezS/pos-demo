@@ -6,10 +6,10 @@ import { Pagina } from 'src/app/models/pagina';
     template: `
     @if (datos.total > datos.tamano) {
       <nav
-        class="d-flex justify-content-end align-items-center gap-3 mb-3"
+        class="d-flex justify-content-end align-items-center gap-3 px-3 py-2"
         aria-label="Páginas"
         >
-        <span class="text-muted">
+        <span class="cero">
           {{ (datos.pagina - 1) * datos.tamano + 1 }}–{{
           (datos.pagina - 1) * datos.tamano + datos.items.length
           }}

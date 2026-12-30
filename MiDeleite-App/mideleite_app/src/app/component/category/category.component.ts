@@ -3,11 +3,13 @@ import { Category } from 'src/app/models/category';
 import { AvisosService } from 'src/app/services/avisos.service';
 import { CategoryService } from 'src/app/services/category.service';
 import { DialogoService } from 'src/app/services/dialogo.service';
+import { claseSabor } from 'src/app/utils/sabor';
 import { mensajeError } from 'src/app/utils/http';
 
 @Component({
     selector: 'app-category',
     templateUrl: './category.component.html',
+    styleUrls: ['./category.component.css'],
     standalone: false
 })
 export class CategoryComponent implements OnInit {
@@ -38,6 +40,10 @@ export class CategoryComponent implements OnInit {
         this.loading = false;
       },
     });
+  }
+
+  sabor(id: number): string {
+    return claseSabor(id, this.categorias);
   }
 
   async agregar(): Promise<void> {

@@ -1,5 +1,5 @@
-<div class="container-fluid mt-4">
-  <h2>Datos del negocio</h2>
+<div class="pagina">
+  <h1>Datos del negocio</h1>
   <p>Salen en los tiquetes. Lo que deje vacío no se imprime.</p>
 
   @if (error) {
@@ -7,7 +7,8 @@
   }
 
   @if (negocio) {
-    <form class="row g-3 mb-4" style="max-width: 800px" (ngSubmit)="guardar()">
+    <form class="panel formulario" (ngSubmit)="guardar()">
+      <div class="row g-3">
       <div class="col-12">
         <label class="form-label" for="nombre">Nombre *</label>
         <input
@@ -97,8 +98,9 @@
           {{ guardando ? "Guardando..." : "Guardar" }}
         </button>
       </div>
+      </div>
     </form>
   } @else if (!error) {
-    <p>Cargando...</p>
+    <p class="vacio">Cargando...</p>
   }
 </div>

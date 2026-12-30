@@ -11,7 +11,6 @@ declare var bootstrap: any;
 @Component({
     selector: 'app-client',
     templateUrl: './client.component.html',
-    styleUrls: ['./client.component.css'],
     standalone: false
 })
 export class ClientComponent implements OnInit {
@@ -79,7 +78,7 @@ export class ClientComponent implements OnInit {
     this.isNewClient = true;
     this.currentClient = this.resetClient();
     this.error = null;
-    this.formTitle = 'Agregar Cliente';
+    this.formTitle = 'Agregar cliente';
     this.clientModal.show();
   }
 
@@ -87,7 +86,7 @@ export class ClientComponent implements OnInit {
     this.isNewClient = false;
     this.currentClient = { ...client }; // Clonar para evitar referencias directas
     this.error = null;
-    this.formTitle = 'Editar Cliente';
+    this.formTitle = 'Editar cliente';
     this.clientModal.show();
   }
 

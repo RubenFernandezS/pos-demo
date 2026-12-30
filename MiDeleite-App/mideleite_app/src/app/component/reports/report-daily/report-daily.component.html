@@ -1,145 +1,97 @@
-<div class="container mt-4">
-  <div class="row d-flex">
-    <div class="d-flex justify-content-between">
-      <h2>Reporte Diario de Ventas</h2>
-      <!-- Date Selector -->
-      <div class="mb-3">
-        <label for="reportDate" class="form-label fecha">Fecha</label>
-        <input
-          type="date"
-          id="reportDate"
-          class="form-control p-2"
-          [ngModel]="selectedDate"
-          (ngModelChange)="onDateChange($event)"
-          />
-        </div>
-      </div>
+<div class="pagina">
+  <div class="filtros">
+    <div>
+      <label class="form-label" for="reportDate">Día</label>
+      <input type="date" class="form-control" id="reportDate" name="reportDate" [ngModel]="selectedDate" (ngModelChange)="onDateChange($event)" />
     </div>
+  </div>
 
-    <!-- Sales Totals -->
-    <div class="row mb-4">
-      <div class="col-md-3">
-        <div class="card bg-info-subtle card-total">
-          <div class="card-body">
-            <h5 class="card-title">Total Vendido</h5>
-            <p class="card-text">₡{{ reporte.total | number : "1.2-2" }}</p>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-3">
-        <div class="card bg-info-subtle card-total">
-          <div class="card-body">
-            <h5 class="card-title">Total Efectivo</h5>
-            <p class="card-text">₡{{ reporte.efectivo | number : "1.2-2" }}</p>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-3">
-        <div class="card bg-info-subtle card-total">
-          <div class="card-body">
-            <h5 class="card-title">Total Tarjeta</h5>
-            <p class="card-text">₡{{ reporte.tarjeta | number : "1.2-2" }}</p>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-3">
-        <div class="card bg-info-subtle card-total">
-          <div class="card-body">
-            <h5 class="card-title">Total Sinpe</h5>
-            <p class="card-text">₡{{ reporte.sinpe | number : "1.2-2" }}</p>
-          </div>
-        </div>
-      </div>
+  @if (error) {
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
+  }
+  <dl class="panel totales">
+    <div>
+      <dt>Total vendido</dt>
+      <dd>{{ reporte.total | currency : "CRC" : "₡" : "1.0-2" }}</dd>
     </div>
-
-    <!-- Product Sales -->
-    <div class="card mb-4 mt-5 card-product">
-      <div class="card-header">Productos Vendidos</div>
-      <div class="card-body">
-        @if (reporte.productos.length === 0) {
-          <div>
+    <div>
+      <dt>Efectivo</dt>
+      <dd>{{ reporte.efectivo | currency : "CRC" : "₡" : "1.0-2" }}</dd>
+    </div>
+    <div>
+      <dt>Tarjeta</dt>
+      <dd>{{ reporte.tarjeta | currency : "CRC" : "₡" : "1.0-2" }}</dd>
+    </div>
+    <div>
+      <dt>SINPE</dt>
+      <dd>{{ reporte.sinpe | currency : "CRC" : "₡" : "1.0-2" }}</dd>
+    </div>
+  </dl>
+  <div class="reporte-detalle">
+    <section class="panel">
+      <h2>Productos vendidos</h2>
+      @if (reporte.productos.length > 0) {
+        <table class="tabla">
+          <thead>
             <tr>
-              No hay productos vendidos en esta fecha.
+              <th>Producto</th>
+              <th class="numero">Cantidad</th>
             </tr>
-          </div>
-        }
-        @if (reporte.productos.length > 0) {
-          <table class="table table-striped">
-            <thead>
+          </thead>
+          <tbody>
+            @for (product of reporte.productos; track $index) {
               <tr>
-                <th>Producto</th>
-                <th>Cantidad Vendida</th>
+                <td>{{ product.nombre }}</td>
+                <td class="numero principal">{{ product.cantidad }}</td>
               </tr>
-            </thead>
-            <tbody>
-              @for (product of reporte.productos; track product) {
-                <tr>
-                  <td>{{ product.nombre }}</td>
-                  <td>{{ product.cantidad }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        }
-      </div>
-    </div>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="vacio">{{ loading ? "Cargando..." : "No se vendió nada este día." }}</p>
+      }
+    </section>
 
-    <!-- Bills Table -->
-    <div class="card mb-5 mt-5 card-bill">
-      <div class="card-header">Facturas del Día</div>
-
-      <div class="card-body">
-        <div class="pe-2">
-          @if (bills.items.length === 0) {
-            <tr>
-              No hay productos vendidos en esta fecha.
-            </tr>
-          }
-        </div>
-        @if (bills.items.length > 0) {
-          <table class="table table-striped">
+    <section class="panel">
+      <h2>Facturas del día</h2>
+      @if (bills.items.length > 0) {
+        <div class="table-responsive">
+          <table class="tabla">
             <thead>
               <tr>
+                <th>Nº</th>
                 <th>Fecha</th>
                 <th>Cliente</th>
-                <th>Total</th>
-                <th>Efectivo</th>
-                <th>Tarjeta</th>
-                <th>Sinpe</th>
+                <th class="numero">Total</th>
+                <th class="numero">Efectivo</th>
+                <th class="numero">Tarjeta</th>
+                <th class="numero">SINPE</th>
               </tr>
             </thead>
             <tbody>
-              @for (bill of bills.items; track bill) {
+              @for (bill of bills.items; track bill.id) {
                 <tr>
-                  <td>
-                    {{ bill.date | date : "dd/MM/yyyy HH:mm" }}
+                  <td class="cero">{{ bill.id }}</td>
+                  <td class="fecha">{{ bill.date | date : "dd/MM/yyyy HH:mm" }}</td>
+                  <td class="nombre">
+                    <span class="principal">{{ bill.cliente || "Cliente " + bill.idClient }}</span>
                     @if (bill.status !== 1) {
-                      <span class="badge bg-danger">Anulada</span>
+                      <span class="etiqueta etiqueta-inactiva ms-1">Anulada</span>
                     }
                   </td>
-                  <td>{{ bill.cliente || "Cliente " + bill.idClient }}</td>
-                  <td>₡{{ bill.total | number : "1.2-2" }}</td>
-                  <td>₡{{ bill.montoEfectivo | number : "1.2-2" }}</td>
-                  <td>₡{{ bill.montoTarjeta | number : "1.2-2" }}</td>
-                  <td>₡{{ bill.montoSinpe | number : "1.2-2" }}</td>
+                  <td class="numero principal">{{ bill.total | currency : "CRC" : "₡" : "1.0-2" }}</td>
+                  <td class="numero" [class.cero]="!bill.montoEfectivo">{{ bill.montoEfectivo | currency : "CRC" : "₡" : "1.0-2" }}</td>
+                  <td class="numero" [class.cero]="!bill.montoTarjeta">{{ bill.montoTarjeta | currency : "CRC" : "₡" : "1.0-2" }}</td>
+                  <td class="numero" [class.cero]="!bill.montoSinpe">{{ bill.montoSinpe | currency : "CRC" : "₡" : "1.0-2" }}</td>
                 </tr>
               }
             </tbody>
           </table>
-        }
-        <app-paginador [datos]="bills" (cambio)="load($event)"></app-paginador>
-      </div>
-    </div>
-
-    <!-- Loading and Error Handling -->
-    @if (loading) {
-      <div class="text-center">
-        <p>Cargando...</p>
-      </div>
-    }
-    @if (error) {
-      <div class="alert alert-danger">
-        {{ error }}
-      </div>
-    }
+        </div>
+      } @else {
+        <p class="vacio">{{ loading ? "Cargando..." : "No hay facturas de este día." }}</p>
+      }
+      <app-paginador [datos]="bills" (cambio)="load($event)"></app-paginador>
+    </section>
   </div>
+</div>

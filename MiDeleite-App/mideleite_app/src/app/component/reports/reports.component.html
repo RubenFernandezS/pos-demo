@@ -1,32 +1,18 @@
-<div class="container-fluid px-5 py-4">
-  <h1 class="mb-4 text-center text-dark fw-light">Reportes</h1>
-
-  <div class="row">
-    <div class="col-12">
-      <div class="d-flex justify-content-between gap-3">
+<div class="pagina pb-0">
+  <div class="pagina-cabecera justify-content-start">
+    <h1>Reportes</h1>
+    <nav class="categorias" aria-label="Reportes">
+      @for (reporte of reportes; track reporte.ruta) {
         <a
-          class="btn btn-outline-secondary report-button flex-grow-1"
-          [routerLink]="['reporte-diario']"
+          class="categoria"
+          [routerLink]="reporte.ruta"
+          routerLinkActive="activa"
+          ariaCurrentWhenActive="page"
+          >{{ reporte.nombre }}</a
         >
-          Diario
-        </a>
-        <a
-          class="btn btn-outline-secondary report-button flex-grow-1"
-          [routerLink]="['cierres']"
-        >
-          Cierres
-        </a>
-        <a
-          class="btn btn-outline-secondary report-button flex-grow-1"
-          [routerLink]="['reporte-ventas']"
-        >
-          Ventas
-        </a>
-      </div>
-    </div>
+      }
+    </nav>
   </div>
 </div>
-
-<div class="division mt-4"></div>
 
 <router-outlet></router-outlet>

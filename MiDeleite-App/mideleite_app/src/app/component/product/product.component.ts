@@ -7,6 +7,7 @@ import { CategoryService } from 'src/app/services/category.service';
 import { Category } from 'src/app/models/category';
 import { AuthService } from 'src/app/services/auth.service';
 import { DialogoService } from 'src/app/services/dialogo.service';
+import { claseSabor } from 'src/app/utils/sabor';
 import { mensajeError } from 'src/app/utils/http';
 
 declare var bootstrap: any;
@@ -14,7 +15,6 @@ declare var bootstrap: any;
 @Component({
     selector: 'app-product',
     templateUrl: './product.component.html',
-    styleUrls: ['./product.component.css'],
     standalone: false
 })
 export class ProductComponent implements OnInit {
@@ -95,6 +95,10 @@ export class ProductComponent implements OnInit {
     return this.categorys.find((c) => c.id === id)?.name ?? '—';
   }
 
+  sabor(idCategoria: number): string {
+    return claseSabor(idCategoria, this.categorys);
+  }
+
   resetProduct(): Product {
     return {
       id: 0,
@@ -111,12 +115,12 @@ export class ProductComponent implements OnInit {
 
   openAddModal(): void {
     this.isNewProduct = true;
-    this.openModal(this.resetProduct(), 'Agregar Producto');
+    this.openModal(this.resetProduct(), 'Agregar producto');
   }
 
   openEditModal(product: Product): void {
     this.isNewProduct = false;
-    this.openModal({ ...product }, 'Editar Producto'); // Clonar para evitar referencias directas
+    this.openModal({ ...product }, 'Editar producto'); // Clonar para evitar referencias directas
   }
 
   private openModal(product: Product, title: string): void {

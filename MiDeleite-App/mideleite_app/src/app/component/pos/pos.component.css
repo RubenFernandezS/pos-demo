@@ -5,14 +5,6 @@
   background: var(--hielo);
 }
 
-/* Un color por categoría, del logo */
-.sabor-0 { --sabor: #f7b3c5; }
-.sabor-1 { --sabor: #a3dcec; }
-.sabor-2 { --sabor: #fde69b; }
-.sabor-3 { --sabor: #b5e2c4; }
-.sabor-4 { --sabor: #efc08e; }
-.sabor-5 { --sabor: #d3c4ee; }
-
 /* Productos */
 .vitrina {
   display: flex;
@@ -27,51 +19,6 @@
   margin-right: 1rem;
 }
 
-.buscador {
-  position: relative;
-}
-
-.buscador .bi {
-  position: absolute;
-  top: 50%;
-  left: 1rem;
-  transform: translateY(-50%);
-  color: var(--cacao-suave);
-}
-
-.buscador .form-control {
-  min-height: 48px;
-  padding-left: 2.75rem;
-  border: 2px solid var(--borde);
-  border-radius: 10px;
-}
-
-.categorias {
-  display: flex;
-  flex-shrink: 0;
-  gap: 0.5rem;
-  overflow-x: auto;
-  padding: 4px 1rem 4px 4px; /* Espacio para el contorno del foco */
-  margin-left: -4px;
-}
-
-.categoria {
-  flex-shrink: 0;
-  min-height: 44px;
-  padding: 0 1.125rem;
-  border: 2px solid var(--sabor, var(--borde));
-  border-radius: 22px;
-  background: #fff;
-  color: var(--cacao);
-  font-size: 1.05rem;
-}
-
-.categoria.activa {
-  border-color: var(--cacao);
-  background: var(--sabor, #fff);
-  font-weight: 700;
-}
-
 .cubetas {
   display: grid;
   flex: 1;
@@ -84,47 +31,8 @@
   margin-left: -4px;
 }
 
-.cubeta {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 124px;
-  padding: 0;
-  border: none;
-  border-radius: 22px 22px 8px 8px;
-  background: var(--sabor);
-  color: var(--cacao);
-  touch-action: manipulation;
-}
-
 .cubeta:active {
   transform: translateY(2px);
-}
-
-.cubeta-nombre {
-  display: grid;
-  flex: 1;
-  place-items: center;
-  width: 100%;
-  padding: 0.75rem;
-  font-size: 1.2rem;
-  font-weight: 600;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-
-/* La etiqueta de precio al frente de la cubeta */
-.cubeta-etiqueta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 0.25rem;
-  margin: 0 6px 6px;
-  padding: 0.25rem 0.375rem;
-  border-radius: 4px;
-  background: #fff;
-  font-size: 0.875rem;
 }
 
 .cubeta-etiqueta strong {
@@ -152,14 +60,6 @@
   color: #fff;
   font-weight: 700;
   line-height: 30px;
-}
-
-.vacio {
-  grid-column: 1 / -1;
-  margin: 0;
-  padding: 2rem 1rem;
-  color: var(--cacao-suave);
-  text-align: center;
 }
 
 /* Cuenta */
@@ -323,22 +223,6 @@
 
 .ir-cuenta {
   display: none;
-}
-
-/* Ventanas */
-.modal-content {
-  border: none;
-  border-radius: 16px;
-}
-
-.modal-title {
-  font-size: 1.35rem;
-  font-weight: 700;
-}
-
-.modal-footer .btn {
-  min-height: 48px;
-  padding-inline: 1.25rem;
 }
 
 .falta {

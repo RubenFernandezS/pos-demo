@@ -48,7 +48,7 @@ const routes: Routes = [
     path: 'reportes',
     component: ReportsComponent,
     children: [
-      { path: '', component: ReportDailyComponent },
+      { path: '', redirectTo: 'reporte-diario', pathMatch: 'full' },
       { path: 'cierres', component: CierresComponent },
       { path: 'reporte-diario', component: ReportDailyComponent },
       { path: 'reporte-ventas', component: ReportBillComponent },

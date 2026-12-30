@@ -11,7 +11,6 @@ import { mensajeError } from 'src/app/utils/http';
 @Component({
     selector: 'app-report-daily',
     templateUrl: './report-daily.component.html',
-    styleUrls: ['./report-daily.component.css'],
     standalone: false
 })
 export class ReportDailyComponent implements OnInit {

@@ -24,7 +24,6 @@ declare var bootstrap: any;
 @Component({
     selector: 'app-billing',
     templateUrl: './billing.component.html',
-    styleUrls: ['./billing.component.css'],
     standalone: false
 })
 export class BillingComponent implements OnInit {

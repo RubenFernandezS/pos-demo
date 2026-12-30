@@ -1,152 +1,108 @@
-<div class="container-fluid mt-4">
-  <div class="row mb-3">
-    <div class="col-md-6">
-      <h2>Lista de Facturas</h2>
-    </div>
-    <div class="col-md-6 text-end">
-      <button
-        class="btn btn-success"
-        (click)="exportToExcel()"
-        [disabled]="bills.items.length === 0"
-        >
-        <i class="bi bi-file-earmark-excel"></i> Exportar a Excel
-      </button>
-    </div>
+<div class="pagina">
+  <div class="pagina-cabecera">
+    <h1>Facturas</h1>
+    <button
+      type="button"
+      class="btn btn-outline-primary"
+      (click)="exportToExcel()"
+      [disabled]="bills.items.length === 0"
+      >
+      <i class="bi bi-file-earmark-excel" aria-hidden="true"></i> Exportar a Excel
+    </button>
   </div>
-
-  <!-- Controles de filtrado por fechas -->
-  <div class="row mb-3">
-    <div class="col-md-12">
-      <div class="card">
-        <div class="card-body">
-          <h5 class="card-title">Filtrar por fechas</h5>
-          <div class="row g-3 align-items-center">
-            <div class="col-md-4 mt-0">
-              <label for="reportDate" class="form-label fecha">Desde</label>
-              <input type="date" class="form-control" [(ngModel)]="startDate" />
-            </div>
-            <div class="col-md-4 mt-0">
-              <label for="reportDate" class="form-label fecha">Hasta</label>
-              <input type="date" class="form-control" [(ngModel)]="endDate" />
-            </div>
-            <div class="col-md-4 d-flex mt-4">
-              <button class="btn btn-primary me-2" (click)="applyDateFilters()">
-                <i class="bi bi-funnel"></i> Filtrar
-              </button>
-              <!--<button class="btn btn-secondary" (click)="applyDateFilters()">
-              <i class="bi bi-calendar-month"></i> Último mes
-            </button>-->
-          </div>
-        </div>
+  <form class="filtros" (ngSubmit)="applyDateFilters()">
+    <div>
+      <label class="form-label" for="desde">Desde</label>
+      <input type="date" class="form-control" id="desde" name="desde" [(ngModel)]="startDate" />
+    </div>
+    <div>
+      <label class="form-label" for="hasta">Hasta</label>
+      <input type="date" class="form-control" id="hasta" name="hasta" [(ngModel)]="endDate" />
+    </div>
+    <button type="submit" class="btn btn-outline-primary">Filtrar</button>
+  </form>
+  @if (error) {
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
+  }
+  @if (bills.items.length > 0) {
+    <div class="panel">
+      <div class="table-responsive">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Nº</th>
+              <th>Fecha</th>
+              <th>Cliente</th>
+              <th class="numero">Total</th>
+              <th class="numero secundaria">Efectivo</th>
+              <th class="numero secundaria">Tarjeta</th>
+              <th class="numero secundaria">SINPE</th>
+              <th>Estado</th>
+              <th class="acciones-celda"><span class="visually-hidden">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (bill of bills.items; track bill.id) {
+              <tr>
+                <td class="cero">{{ bill.id }}</td>
+                <td class="fecha">{{ bill.date | date : "dd/MM/yyyy HH:mm" }}</td>
+                <td class="nombre principal">{{ getClientName(bill) }}</td>
+                <td class="numero principal">{{ bill.total | currency : "CRC" : "₡" : "1.0-2" }}</td>
+                <td class="numero secundaria" [class.cero]="!bill.montoEfectivo">{{ bill.montoEfectivo | currency : "CRC" : "₡" : "1.0-2" }}</td>
+                <td class="numero secundaria" [class.cero]="!bill.montoTarjeta">{{ bill.montoTarjeta | currency : "CRC" : "₡" : "1.0-2" }}</td>
+                <td class="numero secundaria" [class.cero]="!bill.montoSinpe">{{ bill.montoSinpe | currency : "CRC" : "₡" : "1.0-2" }}</td>
+                <td><span class="etiqueta" [class]="bill.status === 1 ? 'etiqueta-activa' : 'etiqueta-inactiva'">
+                  {{ bill.status === 1 ? "Activa" : "Anulada" }}
+                </span></td>
+                <td class="acciones-celda"><div class="acciones-fila">
+                  <button
+                    type="button"
+                    class="accion"
+                    title="Ver detalles"
+                    [attr.aria-label]="'Ver detalles de la factura ' + bill.id"
+                    (click)="openViewModal(bill)"
+                    >
+                    <i class="bi bi-eye" aria-hidden="true"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="accion"
+                    title="Reimprimir factura"
+                    [attr.aria-label]="'Reimprimir la factura ' + bill.id"
+                    (click)="reprintBill(bill)"
+                    >
+                    <i class="bi bi-printer" aria-hidden="true"></i>
+                  </button>
+                  @if (userrole === "admin") {
+                    <button
+                      type="button"
+                      class="accion"
+                      [class.accion-peligro]="bill.status === 1"
+                      [title]="bill.status === 1 ? 'Anular factura' : 'Activar factura'"
+                      [attr.aria-label]="(bill.status === 1 ? 'Anular la factura ' : 'Activar la factura ') + bill.id"
+                      (click)="confirmChangeStatus(bill)"
+                      >
+                      <i
+                        class="bi"
+                        [class.bi-x-circle]="bill.status === 1"
+                        [class.bi-check-circle]="bill.status !== 1"
+                        aria-hidden="true"
+                      ></i>
+                    </button>
+                  }
+                </div></td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
+      <app-paginador [datos]="bills" (cambio)="loadBills($event)"></app-paginador>
     </div>
-  </div>
-</div>
-
-@if (error) {
-  <div class="alert alert-danger">
-    {{ error }}
-  </div>
-}
-
-@if (loading) {
-  <div class="text-center">
-    <div class="spinner-border text-primary" role="status">
-      <span class="visually-hidden">Cargando...</span>
-    </div>
-    <p>Cargando facturas...</p>
-  </div>
-}
-
-@if (!loading && bills.items.length === 0) {
-  <div class="alert alert-info">
-    No hay facturas disponibles para el período seleccionado.
-  </div>
-}
-
-@if (!loading && bills.items.length > 0) {
-  <div class="table-responsive">
-    <table class="table table-striped table-hover">
-      <thead class="table-dark">
-        <tr>
-          <th>ID</th>
-          <th>Cliente</th>
-          <th>Fecha</th>
-          <th>Total</th>
-          <th>Efectivo</th>
-          <th>Tarjeta</th>
-          <th>SINPE</th>
-          <th>Estado</th>
-          <th>Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (bill of bills.items; track bill) {
-          <tr>
-            <td>{{ bill.id }}</td>
-            <td>{{ getClientName(bill) }}</td>
-            <td>{{ bill.date | date : "dd/MM/yyyy HH:mm" }}</td>
-            <td>{{ bill.total | currency : "CRC" : "₡" }}</td>
-            <td>{{ bill.montoEfectivo | currency : "CRC" : "₡" }}</td>
-            <td>{{ bill.montoTarjeta | currency : "CRC" : "₡" }}</td>
-            <td>{{ bill.montoSinpe | currency : "CRC" : "₡" }}</td>
-            <td>
-              <span
-                class="badge"
-                [ngClass]="bill.status === 1 ? 'bg-success' : 'bg-danger'"
-                >
-                {{ bill.status === 1 ? "Activa" : "Anulada" }}
-              </span>
-            </td>
-            <td>
-              <div class="btn-group">
-                <button
-                  class="btn btn-sm btn-info me-1"
-                  tooltip="Ver detalles"
-                  (click)="openViewModal(bill)"
-                  title="Ver detalles"
-                  >
-                  <i class="bi bi-eye"></i>
-                </button>
-                <button
-                  class="btn btn-sm btn-primary me-1"
-                  tooltip="Reimprimir factura"
-                  (click)="reprintBill(bill)"
-                  title="Reimprimir factura"
-                  >
-                  <i class="bi bi-printer"></i>
-                </button>
-                @if (bill.status === 1) {
-                  <button
-                    class="btn btn-sm btn-warning"
-                    tooltip="Anular factura"
-                    (click)="confirmChangeStatus(bill)"
-                    title="Anular factura"
-                    [disabled]="userrole !== 'admin'"
-                    >
-                    <i class="bi bi-x-circle"></i>
-                  </button>
-                }
-                @if (bill.status === 0) {
-                  <button
-                    tooltip="Anular factura"
-                    class="btn btn-sm btn-success"
-                    (click)="confirmChangeStatus(bill)"
-                    title="Activar factura"
-                    [disabled]="userrole !== 'admin'"
-                    >
-                    <i class="bi bi-check-circle"></i>
-                  </button>
-                }
-              </div>
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-    <app-paginador [datos]="bills" (cambio)="loadBills($event)"></app-paginador>
-  </div>
-}
+  } @else if (loading) {
+    <p class="vacio">Cargando...</p>
+  } @else if (!error) {
+    <p class="vacio">No hay facturas en este período.</p>
+  }
 </div>
 
 <!-- Modal para Ver Detalles de la Factura -->
@@ -157,185 +113,116 @@
   aria-labelledby="viewBillModalLabel"
   aria-hidden="true"
   >
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content bg-light">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title" id="viewBillModalLabel">
-          Detalles de Factura #{{ currentBill.id }}
-        </h5>
+        <h2 class="modal-title" id="viewBillModalLabel">
+          Factura #{{ currentBill.id }}
+        </h2>
         <button
           type="button"
           class="btn-close"
           data-bs-dismiss="modal"
-          aria-label="Close"
+          aria-label="Cerrar"
         ></button>
       </div>
       <div class="modal-body">
-        <!-- Indicador de carga dentro del modal -->
-        @if (loading) {
-          <div class="text-center p-4">
-            <div class="spinner-border text-primary" role="status">
-              <span class="visually-hidden">Cargando detalles...</span>
-            </div>
-            <p class="mt-2">Cargando detalles de la factura...</p>
-          </div>
-        }
-
-        @if (!loading) {
+        <dl class="ficha">
           <div>
-            <div class="row mb-3">
-              <div class="col-md-6">
-                <div class="card">
-                  <div class="card-header bg-primary text-white">
-                    Información de la Factura
-                  </div>
-                  <div class="card-body">
-                    <p>
-                      <strong>Cliente:</strong>
-                      {{ getClientName(currentBill) }}
-                    </p>
-                    <p>
-                      <strong>Fecha:</strong>
-                      {{ currentBill.date | date : "dd/MM/yyyy" }}
-                    </p>
-                    <p>
-                      <strong>Estado:</strong>
-                      <span
-                        class="badge"
-                      [ngClass]="
-                        currentBill.status === 1 ? 'bg-success' : 'bg-danger'
-                      "
-                        >
-                        {{ currentBill.status === 1 ? "Activa" : "Anulada" }}
-                      </span>
-                    </p>
-                    @if (currentBill.motivoAnulacion) {
-                      <p>
-                        <strong>Motivo:</strong> {{ currentBill.motivoAnulacion }}
-                      </p>
-                    }
-                    @if (currentBill.cajero) {
-                      <p>
-                        <strong>Cajero:</strong> {{ currentBill.cajero }}
-                      </p>
-                    }
-                  </div>
-                </div>
-              </div>
-              <div class="col-md-6">
-                <div class="card">
-                  <div class="card-header bg-info text-white">
-                    Detalles de Pago
-                  </div>
-                  <div class="card-body">
-                    @if (currentBill.montoEfectivo > 0) {
-                      <div
-                        class="payment-method"
-                        >
-                        <h6>Efectivo</h6>
-                        <p class="mb-0">
-                          <strong>Monto:</strong>
-                          {{ currentBill.montoEfectivo | currency : "CRC" : "₡" }}
-                        </p>
-                      </div>
-                    }
-                    @if (currentBill.montoTarjeta > 0) {
-                      <div
-                        class="payment-method"
-                        >
-                        <h6>Tarjeta</h6>
-                        <p class="mb-0">
-                          <strong>Monto:</strong>
-                          {{ currentBill.montoTarjeta | currency : "CRC" : "₡" }}
-                        </p>
-                        <p class="mb-0">
-                          <strong>Referencia:</strong>
-                          {{ currentBill.noReferenciaTarjeta }}
-                        </p>
-                      </div>
-                    }
-                    @if (currentBill.montoSinpe > 0) {
-                      <div
-                        class="payment-method"
-                        >
-                        <h6>SINPE</h6>
-                        <p class="mb-0">
-                          <strong>Monto:</strong>
-                          {{ currentBill.montoSinpe | currency : "CRC" : "₡" }}
-                        </p>
-                        <p class="mb-0">
-                          <strong>Referencia:</strong>
-                          {{ currentBill.noReferenciaSinpe }}
-                        </p>
-                      </div>
-                    }
-                    <div class="total-section p-2 mt-3">
-                      <p class="mb-0 text-end">
-                        <strong>Total:</strong>
-                        {{ currentBill.total | currency : "CRC" : "₡" }}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <!-- Detalles de los conceptos -->
-            <div class="row mt-3">
-              <div class="col-12">
-                <div class="card">
-                  <div class="card-header bg-success text-white">
-                    Detalle de Productos
-                  </div>
-                  <div class="card-body p-0">
-                    <div class="table-responsive">
-                      <table class="table table-striped table-sm mb-0">
-                        <thead>
-                          <tr>
-                            <th>Cantidad</th>
-                            <th>Producto</th>
-                            <th>Precio</th>
-                            <th>Subtotal</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          @for (concept of currentConcepts; track concept) {
-                            <tr>
-                              <td>{{ concept.quantity }}</td>
-                              <td>{{ getProductName(concept) }}</td>
-                              <td>{{ concept.price | currency : "CRC" : "₡" }}</td>
-                              <td>
-                                {{ concept.subTotal | currency : "CRC" : "₡" }}
-                              </td>
-                            </tr>
-                          }
-                          @if (currentConcepts.length === 0) {
-                            <tr>
-                              <td colspan="4" class="text-center">
-                                No hay detalles disponibles
-                              </td>
-                            </tr>
-                          }
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <dt>Cliente</dt>
+            <dd>{{ getClientName(currentBill) }}</dd>
           </div>
-        }
+          <div>
+            <dt>Fecha</dt>
+            <dd>{{ currentBill.date | date : "dd/MM/yyyy HH:mm" }}</dd>
+          </div>
+          @if (currentBill.cajero) {
+            <div>
+              <dt>Cajero</dt>
+              <dd>{{ currentBill.cajero }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Estado</dt>
+            <dd>
+              <span class="etiqueta" [class]="currentBill.status === 1 ? 'etiqueta-activa' : 'etiqueta-inactiva'">
+              {{ currentBill.status === 1 ? "Activa" : "Anulada" }}
+            </span>
+              @if (currentBill.motivoAnulacion) {
+                <span class="detalle">{{ currentBill.motivoAnulacion }}</span>
+              }
+            </dd>
+          </div>
+        </dl>
+
+        <div class="panel my-3">
+          <div class="table-responsive">
+            <table class="tabla">
+              <thead>
+                <tr>
+                  <th class="numero">Cant.</th>
+                  <th>Producto</th>
+                  <th class="numero">Precio</th>
+                  <th class="numero">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (concept of currentConcepts; track concept.id) {
+                  <tr>
+                    <td class="numero">{{ concept.quantity }}</td>
+                    <td class="principal">{{ getProductName(concept) }}</td>
+                    <td class="numero">{{ concept.price | currency : "CRC" : "₡" : "1.0-2" }}</td>
+                    <td class="numero">{{ concept.subTotal | currency : "CRC" : "₡" : "1.0-2" }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="4" class="vacio">No hay detalles disponibles</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <dl class="ficha">
+          <div>
+            <dt>Total</dt>
+            <dd class="ficha-total">{{ currentBill.total | currency : "CRC" : "₡" : "1.0-2" }}</dd>
+          </div>
+          @if (currentBill.montoEfectivo > 0) {
+            <div>
+              <dt>Efectivo</dt>
+              <dd>
+                {{ currentBill.montoEfectivo | currency : "CRC" : "₡" : "1.0-2" }}
+              </dd>
+            </div>
+          }
+          @if (currentBill.montoTarjeta > 0) {
+            <div>
+              <dt>Tarjeta</dt>
+              <dd>
+                {{ currentBill.montoTarjeta | currency : "CRC" : "₡" : "1.0-2" }}
+                <span class="detalle">Referencia: {{ currentBill.noReferenciaTarjeta }}</span>
+              </dd>
+            </div>
+          }
+          @if (currentBill.montoSinpe > 0) {
+            <div>
+              <dt>SINPE</dt>
+              <dd>
+                {{ currentBill.montoSinpe | currency : "CRC" : "₡" : "1.0-2" }}
+                <span class="detalle">Referencia: {{ currentBill.noReferenciaSinpe }}</span>
+              </dd>
+            </div>
+          }
+        </dl>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
           Cerrar
         </button>
-        <button
-          type="button"
-          class="btn btn-primary"
-          [disabled]="loading"
-          (click)="reprintBill(currentBill)"
-          >
-          <i class="bi bi-printer"></i> Reimprimir
+        <button type="button" class="btn btn-primary" (click)="reprintBill(currentBill)">
+          Reimprimir
         </button>
       </div>
     </div>

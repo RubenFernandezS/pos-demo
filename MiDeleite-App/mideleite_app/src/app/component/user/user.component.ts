@@ -9,7 +9,6 @@ declare var bootstrap: any;
 @Component({
     selector: 'app-user',
     templateUrl: './user.component.html',
-    styleUrls: ['./user.component.css'],
     standalone: false
 })
 export class UserComponent {
@@ -72,7 +71,7 @@ export class UserComponent {
     this.isNewUser = true;
     this.currentUser = this.resetUser();
     this.error = null;
-    this.formTitle = 'Agregar Usuario';
+    this.formTitle = 'Agregar usuario';
     this.userModal.show();
   }
 
@@ -81,7 +80,7 @@ export class UserComponent {
     this.currentUser.role = user.role;
     this.currentUser = { ...user, password: '' }; // Clonar para evitar referencias directas
     this.error = null;
-    this.formTitle = 'Editar Usuario';
+    this.formTitle = 'Editar usuario';
     this.userModal.show();
   }
 

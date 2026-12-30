@@ -25,13 +25,13 @@ import { encabezadoTiquete, pieTiquete } from 'src/app/utils/tiquete';
 import { Negocio } from 'src/app/models/negocio';
 import { NegocioService } from 'src/app/services/negocio.service';
 import { colones, redondear } from 'src/app/utils/monto';
+import { claseSabor } from 'src/app/utils/sabor';
 import { normalizar } from 'src/app/utils/texto';
 
 declare var bootstrap: any;
 
 type Metodo = 'efectivo' | 'tarjeta' | 'sinpe' | 'dividido';
 
-const SABORES = 6; // Colores de categoría definidos en pos.component.css
 
 @Component({
     selector: 'app-pos',
@@ -313,8 +313,7 @@ export class PosComponent implements OnInit {
   }
 
   public sabor(idCategoria: number): string {
-    const i = this.lstCategory.findIndex((c) => c.id === idCategoria);
-    return 'sabor-' + (Math.max(i, 0) % SABORES);
+    return claseSabor(idCategoria, this.lstCategory);
   }
 
   public pocasExistencias(product: Product): boolean {

@@ -1,76 +1,31 @@
-/*.login {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: calc(100vh - 56px);
-}
-.button {
-  display: flex;
-  justify-content: center;
-}
-*/
-
-/* Fondo con degradado moderno */
-.login-container {
-  background: linear-gradient(135deg, #007bff, #00c6ff);
+.entrada {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 1rem;
 }
 
-.logo {
-  width: 120px;
+.tarjeta {
+  display: grid;
+  gap: 1rem;
+  width: min(400px, 100%);
+  padding: 2rem;
 }
 
-/* Tarjeta del login */
-.login-card {
-  width: 100%;
-  max-width: 400px;
-  box-shadow: 5px 5px 15px rgba(1, 39, 255, 0.637);
-  animation: fadeIn 0.8s ease-in-out;
+.tarjeta img {
+  justify-self: center;
+  border-radius: 50%;
 }
 
-/* Sombra y animación suave */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-15px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-align: center;
 }
 
-/* Personalización de campos */
-.input-group-text {
-  border-right: 0;
-}
-.password-toggle {
-  cursor: pointer;
-  transition: color 0.3s ease;
-}
-
-.password-toggle:hover {
-  color: #007bff;
-}
-
-.form-control {
-  border-left: 0;
-  border-color: #ced4da;
-  transition: all 0.3s;
-}
-
-.form-control:focus {
-  border: none;
-  border-color: #007bff;
-  box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
-}
-
-/* Botón con efecto hover */
-.btn-primary {
-  background: linear-gradient(90deg, #007bff, #00b4d8);
-  border: none;
-  transition: background 0.3s ease-in-out;
-}
-
-.btn-primary:hover {
-  background: linear-gradient(90deg, #0056b3, #0096c7);
+.btn-lg {
+  min-height: 52px;
+  font-size: 1.15rem;
+  font-weight: 700;
 }

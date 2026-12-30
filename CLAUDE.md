@@ -63,8 +63,9 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 **App** (Angular 21, NgModules con zone.js, Bootstrap 5; Angular 22 exige Node 24.15 o posterior): un componente por pantalla en `src/app/component` y un servicio HTTP por recurso en `src/app/services`.
 - No usar `alert`, `confirm` ni `prompt`: `AvisosService` muestra avisos (los de error quedan hasta cerrarlos) y `DialogoService` pide confirmación o un texto; ambos se dibujan en `app.component.html`.
 - Los tiquetes se imprimen con `imprimirHtml` (`utils/imprimir.ts`). El encabezado y el pie salen de `utils/tiquete.ts` con los datos del negocio (`GET /Negocio`, una sola fila, editable por el administrador en `/negocio`), que se piden al imprimir. No escribir datos reales del negocio en el código.
+- `src/styles.css` tiene los estilos comunes de todas las pantallas: `pagina`, `pagina-cabecera`, `filtros`, `panel`, `tabla` (con `numero`, `secundaria` = se oculta en tableta vertical, `acciones-celda`), `etiqueta`, `accion`, `totales`. Reutilizarlos antes de crear CSS por componente; solo el punto de venta, la entrada y las piezas sueltas tienen CSS propio.
 - Los colores están como variables en `src/styles.css`, tomados del logo. La letra es Baloo 2, instalada por npm; otra fuente debe incluir el símbolo ₡.
-- El punto de venta debe verse sin desplazar la página en computadora y tableta (horizontal y vertical); por debajo de 700 px la cuenta va debajo de los productos. Cada categoría usa uno de 6 colores (`sabor-N`) según su orden.
+- El punto de venta debe verse sin desplazar la página en computadora y tableta (horizontal y vertical); por debajo de 700 px la cuenta va debajo de los productos. Cada categoría usa uno de 6 colores (`claseSabor`, `utils/sabor.ts`) según su orden, el mismo en el punto de venta, Productos y Categorías.
 
 **Flujo de venta y caja:**
 - `POST /Bills` recibe productos, cantidades y pagos (`VentaDTO`). El servidor pone precios y total, exige que los pagos sumen el total, descuenta `Stock` y guarda todo en una transacción. `ClaveVenta` identifica el cobro: repetirlo devuelve la misma factura.
