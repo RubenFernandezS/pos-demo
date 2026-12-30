@@ -4,3 +4,4 @@ MiDeleite-API/pos/*/obj/
 MiDeleite-API/pos/mideleite-api/packages/
 *.user
 .env
+**/PublishProfiles/

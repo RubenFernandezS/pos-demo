@@ -346,6 +346,12 @@ input[type="number"] {
   .cubetas {
     grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
   }
+
+  /* Que una palabra larga ("Hamburguesa") quepa sin partirse */
+  .cubeta-nombre {
+    padding-inline: 0.375rem;
+    font-size: 1.1rem;
+  }
 }
 
 /* Teléfono: la cuenta va debajo de los productos */

@@ -58,6 +58,8 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 
 **Modo demostración** (`Demo:Activo`, apagado por defecto; en local, `dotnet run --launch-profile demo`): `Custom/Demo.cs` cambia la conexión a una base terminada en `_demo` y `DemoReinicio` la migra, la borra y la vuelve a llenar al arrancar y cada 6 horas. No quitar ese sufijo: es lo que protege la base real. `[NoEnDemo]` bloquea usuarios, logo y datos del negocio; ponerlo en todo endpoint nuevo que afecte el acceso o lo que se ve sin sesión. Una tabla nueva debe agregarse al borrado de `Reiniciar`. La App lo sabe por `GET /Demo` (`DemoService`).
 
+**Publicación** (`https://ferseg.cloud/pos/`, solo la demostración): `bash despliegue/empaquetar.sh <carpeta>` genera los paquetes; el usuario los copia a `/root/pos` y ejecuta ahí `instalar.sh`, que también actualiza. La API va en `/opt/pos-api`, fuera de `/var/www`: dentro, nginx publicaría su configuración. Las capturas de `docs/capturas` salen de la demostración; no usar datos reales.
+
 **Versiones:** .NET 10 con EF Core 9, porque Pomelo no tiene versión para EF Core 10: no subir los paquetes `Microsoft.EntityFrameworkCore.*` ni `dotnet-ef` a la 10 sin cambiar de proveedor. En consultas EF, usar `Contains` sobre `List<T>`, no sobre arreglos (C# 14 los resuelve de otra forma y EF 9 puede fallar).
 
 **Pruebas:** `ApiFactory` levanta la API completa con EF InMemory, sin MySQL ni secretos. InMemory no aplica claves foráneas ni transacciones reales, así que lo que dependa de ellas debe probarse contra un MySQL local.
