@@ -8,9 +8,10 @@ import { mensajeError } from 'src/app/utils/http';
 declare var bootstrap: any;
 
 @Component({
-  selector: 'app-client',
-  templateUrl: './client.component.html',
-  styleUrls: ['./client.component.css'],
+    selector: 'app-client',
+    templateUrl: './client.component.html',
+    styleUrls: ['./client.component.css'],
+    standalone: false
 })
 export class ClientComponent implements OnInit {
   clients = paginaVacia<Client>();

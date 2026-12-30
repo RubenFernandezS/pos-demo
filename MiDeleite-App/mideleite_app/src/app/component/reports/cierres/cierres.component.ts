@@ -8,9 +8,10 @@ import { diaCR } from 'src/app/utils/fecha';
 import { mensajeError } from 'src/app/utils/http';
 
 @Component({
-  selector: 'app-cierres',
-  templateUrl: './cierres.component.html',
-  styleUrls: ['./cierres.component.css'],
+    selector: 'app-cierres',
+    templateUrl: './cierres.component.html',
+    styleUrls: ['./cierres.component.css'],
+    standalone: false
 })
 export class CierresComponent implements OnInit {
   cierres = paginaVacia<CierreCaja>();

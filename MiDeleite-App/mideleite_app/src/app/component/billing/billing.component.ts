@@ -15,9 +15,10 @@ import { mensajeError } from 'src/app/utils/http';
 declare var bootstrap: any;
 
 @Component({
-  selector: 'app-billing',
-  templateUrl: './billing.component.html',
-  styleUrls: ['./billing.component.css'],
+    selector: 'app-billing',
+    templateUrl: './billing.component.html',
+    styleUrls: ['./billing.component.css'],
+    standalone: false
 })
 export class BillingComponent implements OnInit {
   bills = paginaVacia<Bill>();

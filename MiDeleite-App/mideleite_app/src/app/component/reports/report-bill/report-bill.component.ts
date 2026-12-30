@@ -10,9 +10,10 @@ import { diaCR, haceUnMesCR } from 'src/app/utils/fecha';
 import { mensajeError } from 'src/app/utils/http';
 
 @Component({
-  selector: 'app-report-bill',
-  templateUrl: './report-bill.component.html',
-  styleUrls: ['./report-bill.component.css'],
+    selector: 'app-report-bill',
+    templateUrl: './report-bill.component.html',
+    styleUrls: ['./report-bill.component.css'],
+    standalone: false
 })
 export class ReportBillComponent implements OnInit {
   bills = paginaVacia<Bill>();

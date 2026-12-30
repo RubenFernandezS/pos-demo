@@ -9,7 +9,7 @@
       aria-controls="navbarNav"
       aria-expanded="false"
       aria-label="Toggle navigation"
-    >
+      >
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="navbarNav">
@@ -22,75 +22,91 @@
             [ngClass]="{ active: activeItems.activePos }"
             (click)="changeActive('activePos')"
             >Punto Venta</a
-          >
-          <div class="selection" *ngIf="activeItems.activePos"></div>
-        </li>
-        <li class="nav-item">
-          <a
-            class="nav-link"
-            [routerLink]="'producto'"
-            href="#"
-            [ngClass]="{ active: activeItems.activeProduct }"
-            (click)="changeActive('activeProduct')"
-            >Productos</a
-          >
-          <div class="selection" *ngIf="activeItems.activeProduct"></div>
-        </li>
-        <li class="nav-item">
-          <a
-            class="nav-link"
-            [routerLink]="'cliente'"
-            href="#"
-            [ngClass]="{ active: activeItems.activeClient }"
-            (click)="changeActive('activeClient')"
-            >Clientes</a
-          >
-          <div class="selection" *ngIf="activeItems.activeClient"></div>
-        </li>
-        <li class="nav-item">
-          <a
-            class="nav-link"
-            [routerLink]="'facturacion'"
-            href="#"
-            [ngClass]="{ active: activeItems.activeBill }"
-            (click)="changeActive('activeBill')"
-            >Facturación</a
-          >
-          <div class="selection" *ngIf="activeItems.activeBill"></div>
-        </li>
-        <li class="nav-item">
-          <a
-            class="nav-link"
-            [routerLink]="'reportes'"
-            href="#"
-            [ngClass]="{ active: activeItems.activeReport }"
-            (click)="changeActive('activeReport')"
-            >Reportes</a
-          >
-          <div class="selection" *ngIf="activeItems.activeReport"></div>
-        </li>
-        <li class="nav-item" *ngIf="user?.role == 'admin'">
-          <a
-            class="nav-link"
-            [routerLink]="'user'"
-            href="#"
-            [ngClass]="{ active: activeItems.activeUser }"
-            (click)="changeActive('activeUser')"
-            >Usuarios</a
-          >
-          <div class="selection" *ngIf="activeItems.activeUser"></div>
-        </li>
-      </ul>
-    </div>
-    <div *ngIf="user != null">
-      <span class="navbar-text text-white me-3 user-name">
-        {{ user.name }}
-      </span>
-    </div>
-    <div class="d-flex">
-      <button class="logout" (click)="logout()">
-        <i class="bi bi-box-arrow-left"></i>
-      </button>
-    </div>
-  </div>
-</nav>
+            >
+            @if (activeItems.activePos) {
+              <div class="selection"></div>
+            }
+          </li>
+          <li class="nav-item">
+            <a
+              class="nav-link"
+              [routerLink]="'producto'"
+              href="#"
+              [ngClass]="{ active: activeItems.activeProduct }"
+              (click)="changeActive('activeProduct')"
+              >Productos</a
+              >
+              @if (activeItems.activeProduct) {
+                <div class="selection"></div>
+              }
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link"
+                [routerLink]="'cliente'"
+                href="#"
+                [ngClass]="{ active: activeItems.activeClient }"
+                (click)="changeActive('activeClient')"
+                >Clientes</a
+                >
+                @if (activeItems.activeClient) {
+                  <div class="selection"></div>
+                }
+              </li>
+              <li class="nav-item">
+                <a
+                  class="nav-link"
+                  [routerLink]="'facturacion'"
+                  href="#"
+                  [ngClass]="{ active: activeItems.activeBill }"
+                  (click)="changeActive('activeBill')"
+                  >Facturación</a
+                  >
+                  @if (activeItems.activeBill) {
+                    <div class="selection"></div>
+                  }
+                </li>
+                <li class="nav-item">
+                  <a
+                    class="nav-link"
+                    [routerLink]="'reportes'"
+                    href="#"
+                    [ngClass]="{ active: activeItems.activeReport }"
+                    (click)="changeActive('activeReport')"
+                    >Reportes</a
+                    >
+                    @if (activeItems.activeReport) {
+                      <div class="selection"></div>
+                    }
+                  </li>
+                  @if (user?.role == 'admin') {
+                    <li class="nav-item">
+                      <a
+                        class="nav-link"
+                        [routerLink]="'user'"
+                        href="#"
+                        [ngClass]="{ active: activeItems.activeUser }"
+                        (click)="changeActive('activeUser')"
+                        >Usuarios</a
+                        >
+                        @if (activeItems.activeUser) {
+                          <div class="selection"></div>
+                        }
+                      </li>
+                    }
+                  </ul>
+                </div>
+                @if (user != null) {
+                  <div>
+                    <span class="navbar-text text-white me-3 user-name">
+                      {{ user.name }}
+                    </span>
+                  </div>
+                }
+                <div class="d-flex">
+                  <button class="logout" (click)="logout()">
+                    <i class="bi bi-box-arrow-left"></i>
+                  </button>
+                </div>
+              </div>
+            </nav>

@@ -24,9 +24,10 @@ declare var bootstrap: any;
 const redondear = (monto: number) => Math.round(monto * 100) / 100;
 
 @Component({
-  selector: 'app-pos',
-  templateUrl: './pos.component.html',
-  styleUrls: ['./pos.component.css'],
+    selector: 'app-pos',
+    templateUrl: './pos.component.html',
+    styleUrls: ['./pos.component.css'],
+    standalone: false
 })
 export class PosComponent implements OnInit {
   public lstCategory: Category[] = [];

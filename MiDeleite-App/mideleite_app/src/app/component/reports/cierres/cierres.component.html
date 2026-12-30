@@ -6,49 +6,55 @@
   </div>
 
   <!-- Cajas abiertas: el administrador puede cerrar la de otro usuario -->
-  <div *ngIf="errorAbiertas" class="alert alert-danger">
-    {{ errorAbiertas }}
-  </div>
-  <div class="card mb-3" *ngIf="abiertas.length > 0">
-    <div class="card-body table-responsive">
-      <h5 class="card-title">Cajas abiertas</h5>
-      <table class="table mb-0 align-middle">
-        <thead>
-          <tr>
-            <th>Cajero</th>
-            <th>Hora Apertura</th>
-            <th>Tiquetes</th>
-            <th>Total</th>
-            <th>Monto en Caja</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let caja of abiertas">
-            <td>{{ caja.cajero || "—" }}</td>
-            <td>{{ caja.horaApertura | date : "dd/MM/yyyy HH:mm" }}</td>
-            <td>{{ caja.totalTiquetes }}</td>
-            <td>{{ caja.total | currency : "CRC" : "₡" }}</td>
-            <td>
-              {{
-                caja.montoEfectivo + caja.montoApertura
-                  | currency : "CRC" : "₡"
-              }}
-            </td>
-            <td class="text-end">
-              <button
-                class="btn btn-sm btn-warning"
-                [disabled]="cerrando"
-                (click)="cerrarAbierta(caja)"
-              >
-                Cerrar caja
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+  @if (errorAbiertas) {
+    <div class="alert alert-danger">
+      {{ errorAbiertas }}
     </div>
-  </div>
+  }
+  @if (abiertas.length > 0) {
+    <div class="card mb-3">
+      <div class="card-body table-responsive">
+        <h5 class="card-title">Cajas abiertas</h5>
+        <table class="table mb-0 align-middle">
+          <thead>
+            <tr>
+              <th>Cajero</th>
+              <th>Hora Apertura</th>
+              <th>Tiquetes</th>
+              <th>Total</th>
+              <th>Monto en Caja</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (caja of abiertas; track caja) {
+              <tr>
+                <td>{{ caja.cajero || "—" }}</td>
+                <td>{{ caja.horaApertura | date : "dd/MM/yyyy HH:mm" }}</td>
+                <td>{{ caja.totalTiquetes }}</td>
+                <td>{{ caja.total | currency : "CRC" : "₡" }}</td>
+                <td>
+                  {{
+                  caja.montoEfectivo + caja.montoApertura
+                  | currency : "CRC" : "₡"
+                  }}
+                </td>
+                <td class="text-end">
+                  <button
+                    class="btn btn-sm btn-warning"
+                    [disabled]="cerrando"
+                    (click)="cerrarAbierta(caja)"
+                    >
+                    Cerrar caja
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
 
   <!-- Controles de filtrado por fechas -->
   <div class="row mb-3">
@@ -63,17 +69,17 @@
                 type="date"
                 class="form-control"
                 [(ngModel)]="fechaInicio"
-              />
-            </div>
-            <div class="col-md-4 mt-0">
-              <label for="reportDate" class="form-label fecha">Hasta</label>
-              <input type="date" class="form-control" [(ngModel)]="fechaFin" />
-            </div>
-            <div class="col-md-4 d-flex mt-4">
-              <button class="btn btn-primary me-2" (click)="loadCierresCaja()">
-                <i class="bi bi-funnel"></i> Filtrar
-              </button>
-              <!--<button class="btn btn-secondary" (click)="limpiarFiltros()">
+                />
+              </div>
+              <div class="col-md-4 mt-0">
+                <label for="reportDate" class="form-label fecha">Hasta</label>
+                <input type="date" class="form-control" [(ngModel)]="fechaFin" />
+              </div>
+              <div class="col-md-4 d-flex mt-4">
+                <button class="btn btn-primary me-2" (click)="loadCierresCaja()">
+                  <i class="bi bi-funnel"></i> Filtrar
+                </button>
+                <!--<button class="btn btn-secondary" (click)="limpiarFiltros()">
                 <i class="bi bi-calendar-month"></i> Último mes
               </button>-->
             </div>
@@ -83,76 +89,85 @@
     </div>
   </div>
 
-  <div *ngIf="error" class="alert alert-danger">
-    {{ error }}
-  </div>
-
-  <div *ngIf="loading" class="text-center">
-    <div class="spinner-border text-primary" role="status">
-      <span class="visually-hidden">Cargando...</span>
+  @if (error) {
+    <div class="alert alert-danger">
+      {{ error }}
     </div>
-    <p>Cargando datos...</p>
-  </div>
+  }
 
-  <div
-    *ngIf="!loading && cierres.items.length === 0"
-    class="alert alert-info"
-  >
-    No hay cierres de caja disponibles para el período seleccionado.
-  </div>
+  @if (loading) {
+    <div class="text-center">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Cargando...</span>
+      </div>
+      <p>Cargando datos...</p>
+    </div>
+  }
 
-  <div
-    *ngIf="!loading && cierres.items.length > 0"
-    class="table-responsive"
-  >
-    <table class="table table-striped table-hover">
-      <thead class="table-dark">
-        <tr>
-          <th>ID</th>
-          <th>Cajero</th>
-          <th>Hora Apertura</th>
-          <th>Hora Cierre</th>
-          <th>Total</th>
-          <th>Monto Apertura</th>
-          <th>Monto en Caja</th>
-          <th>Efectivo</th>
-          <th>Tarjeta</th>
-          <th>SINPE</th>
-          <th>Total Tiquetes</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let cierre of cierres.items">
-          <td>{{ cierre.id }}</td>
-          <td>
-            {{ cierre.cajero || "—" }}
-            <small
-              class="d-block text-muted"
-              *ngIf="cierre.cajeroCierre && cierre.cajeroCierre !== cierre.cajero"
-            >
-              Cerrada por {{ cierre.cajeroCierre }}
-            </small>
-          </td>
-          <td>{{ cierre.horaApertura | date : "dd/MM/yyyy HH:mm" }}</td>
-          <td>{{ cierre.horaCierre | date : "dd/MM/yyyy HH:mm" }}</td>
-          <td>{{ cierre.total | currency : "CRC" : "₡" }}</td>
-          <td>{{ cierre.montoApertura | currency : "CRC" : "₡" }}</td>
-          <td>
-            {{
-              cierre.montoEfectivo + cierre.montoApertura
+  @if (!loading && cierres.items.length === 0) {
+    <div
+      class="alert alert-info"
+      >
+      No hay cierres de caja disponibles para el período seleccionado.
+    </div>
+  }
+
+  @if (!loading && cierres.items.length > 0) {
+    <div
+      class="table-responsive"
+      >
+      <table class="table table-striped table-hover">
+        <thead class="table-dark">
+          <tr>
+            <th>ID</th>
+            <th>Cajero</th>
+            <th>Hora Apertura</th>
+            <th>Hora Cierre</th>
+            <th>Total</th>
+            <th>Monto Apertura</th>
+            <th>Monto en Caja</th>
+            <th>Efectivo</th>
+            <th>Tarjeta</th>
+            <th>SINPE</th>
+            <th>Total Tiquetes</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (cierre of cierres.items; track cierre) {
+            <tr>
+              <td>{{ cierre.id }}</td>
+              <td>
+                {{ cierre.cajero || "—" }}
+                @if (cierre.cajeroCierre && cierre.cajeroCierre !== cierre.cajero) {
+                  <small
+                    class="d-block text-muted"
+                    >
+                    Cerrada por {{ cierre.cajeroCierre }}
+                  </small>
+                }
+              </td>
+              <td>{{ cierre.horaApertura | date : "dd/MM/yyyy HH:mm" }}</td>
+              <td>{{ cierre.horaCierre | date : "dd/MM/yyyy HH:mm" }}</td>
+              <td>{{ cierre.total | currency : "CRC" : "₡" }}</td>
+              <td>{{ cierre.montoApertura | currency : "CRC" : "₡" }}</td>
+              <td>
+                {{
+                cierre.montoEfectivo + cierre.montoApertura
                 | currency : "CRC" : "₡"
-            }}
-          </td>
-          <td>{{ cierre.montoEfectivo | currency : "CRC" : "₡" }}</td>
-          <td>{{ cierre.montoTarjeta | currency : "CRC" : "₡" }}</td>
-          <td>{{ cierre.montoSinpe | currency : "CRC" : "₡" }}</td>
-          <td>{{ cierre.totalTiquetes }}</td>
-        </tr>
-      </tbody>
-    </table>
-    <app-paginador
-      [datos]="cierres"
-      (cambio)="loadCierresCaja($event)"
-    ></app-paginador>
-  </div>
+                }}
+              </td>
+              <td>{{ cierre.montoEfectivo | currency : "CRC" : "₡" }}</td>
+              <td>{{ cierre.montoTarjeta | currency : "CRC" : "₡" }}</td>
+              <td>{{ cierre.montoSinpe | currency : "CRC" : "₡" }}</td>
+              <td>{{ cierre.totalTiquetes }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <app-paginador
+        [datos]="cierres"
+        (cambio)="loadCierresCaja($event)"
+      ></app-paginador>
+    </div>
+  }
 </div>

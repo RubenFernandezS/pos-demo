@@ -60,7 +60,7 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 
 **Pruebas:** `ApiFactory` levanta la API completa con EF InMemory, sin MySQL ni secretos. InMemory no aplica claves foráneas ni transacciones reales, así que lo que dependa de ellas debe probarse contra un MySQL local.
 
-**App** (Angular 16, NgModules, Bootstrap 5): un componente por pantalla en `src/app/component` y un servicio HTTP por recurso en `src/app/services`.
+**App** (Angular 21, NgModules con zone.js, Bootstrap 5; Angular 22 exige Node 24.15 o posterior): un componente por pantalla en `src/app/component` y un servicio HTTP por recurso en `src/app/services`.
 
 **Flujo de venta y caja:**
 - `POST /Bills` recibe productos, cantidades y pagos (`VentaDTO`). El servidor pone precios y total, exige que los pagos sumen el total, descuenta `Stock` y guarda todo en una transacción. `ClaveVenta` identifica el cobro: repetirlo devuelve la misma factura.
@@ -75,8 +75,6 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 ## Problemas conocidos
 
 Las fases 1 (acceso seguro), 2 (ventas y caja) y 3 (errores y rendimiento) están terminadas. No tomar estos comportamientos como intencionales ni copiarlos.
-
-Mantenimiento pendiente: actualizar Angular.
 
 - El punto de venta carga todos los productos y clientes, y abre siempre en la categoría 1.
 
