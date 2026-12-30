@@ -18,6 +18,9 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("Falta configurar ConnectionStrings:DefaultConnection (ver README).");
 
+var demo = Demo.Activo(builder.Configuration);
+if (demo) connectionString = Demo.Conexion(connectionString);
+
 var jwtKey = builder.Configuration["Jwt:Key"];
 if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32)
     throw new InvalidOperationException("Falta configurar Jwt:Key con al menos 32 caracteres (ver README).");
@@ -54,6 +57,7 @@ builder.Services.AddScoped<VentasService>();
 builder.Services.AddScoped<CajaService>();
 builder.Services.AddScoped<ProductosService>();
 builder.Services.AddScoped<ConsultasService>();
+if (demo) builder.Services.AddHostedService<DemoReinicio>();
 builder.Services.AddScoped<IContenedorTrabajo, ContenedorTrabajo>();
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<IBillRepository, BillRepository>();

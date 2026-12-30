@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from 'src/app/services/auth.service';
+import { DemoService } from 'src/app/services/demo.service';
 
 @Component({
     selector: 'app-login',
@@ -14,10 +15,12 @@ export class LoginComponent implements OnInit {
   showPassword: boolean = false;
   login: boolean = false;
   loginError: string = '';
+  readonly demo = this.demoService.datos;
 
   constructor(
     private authService: AuthService,
     private router: Router,
+    private demoService: DemoService,
   ) {
     if (this.authService.userData) {
       this.router.navigate(['/pos']);
@@ -25,6 +28,12 @@ export class LoginComponent implements OnInit {
   }
 
   ngOnInit() {}
+
+  entrarDemo(usuario: string, clave: string) {
+    this.username = usuario;
+    this.password = clave;
+    this.onLogin();
+  }
 
   onLogin() {
     this.authService.login(this.username, this.password).subscribe({

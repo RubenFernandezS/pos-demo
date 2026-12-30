@@ -21,6 +21,7 @@ public class ApiFactory : WebApplicationFactory<Program>
 {
     public const string Clave = "clave-de-prueba";
     private readonly string _db = Guid.NewGuid().ToString();
+    public bool Demo { get; init; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -28,6 +29,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:DefaultConnection", "server=no-se-usa");
         builder.UseSetting("Jwt:Key", new string('x', 64));
         builder.UseSetting("Cors:AllowedOrigins:0", "https://permitido.test");
+        if (Demo) builder.UseSetting("Demo:Activo", "true");
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
@@ -76,9 +78,9 @@ public class ApiFactory : WebApplicationFactory<Program>
         CreateClient().PostAsJsonAsync("/api/Access/Login", new { userName = usuario, password = clave });
 
     /// <summary>Cliente HTTP con la sesión de ese usuario.</summary>
-    public async Task<HttpClient> Como(string usuario)
+    public async Task<HttpClient> Como(string usuario, string clave = Clave)
     {
-        var r = await Login(usuario, Clave);
+        var r = await Login(usuario, clave);
         r.EnsureSuccessStatusCode();
         var json = await r.Content.ReadFromJsonAsync<JsonElement>();
         var c = CreateClient();

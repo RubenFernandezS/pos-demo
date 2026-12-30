@@ -1,5 +1,8 @@
 <div class="pagina">
   <h1>Negocio</h1>
+  @if (demo()) {
+    <div class="alert alert-info" role="note">En la demostración puede ver esta pantalla, pero no guardar cambios.</div>
+  }
 
   @if (error) {
     <div class="alert alert-danger" role="alert">{{ error }}</div>

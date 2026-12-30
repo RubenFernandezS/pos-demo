@@ -23,6 +23,7 @@ namespace mideleite_api.Controllers
         public Negocio Get() => contenedorTrabajo.Negocio.GetById(Negocio.IdUnico) ?? new Negocio();
 
         [HttpPut]
+        [NoEnDemo]
         [Authorize(Roles = Roles.Admin)]
         public Negocio Put(NegocioSaveDTO dto)
         {
@@ -55,6 +56,7 @@ namespace mideleite_api.Controllers
         }
 
         [HttpPut("logo")]
+        [NoEnDemo]
         [Authorize(Roles = Roles.Admin)]
         [RequestSizeLimit(2 * MaxLogo)]
         public void PutLogo(IFormFile archivo)
@@ -72,6 +74,7 @@ namespace mideleite_api.Controllers
         }
 
         [HttpDelete("logo")]
+        [NoEnDemo]
         [Authorize(Roles = Roles.Admin)]
         public void DeleteLogo()
         {

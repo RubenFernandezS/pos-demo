@@ -56,6 +56,8 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 
 **Acceso:** los roles son `admin` y `user` (cajero), en `Custom/Roles.cs`. El JWT lleva el rol y `OnTokenValidated` (`Program.cs`) comprueba en la base, en cada petición, que el usuario siga activo y con el mismo rol. Lo reservado al administrador lleva `[Authorize(Roles = Roles.Admin)]` en la API; `AuthGuard` (`data.roles`) y los botones ocultos en la App son solo presentación. Hoy un cajero puede editar y desactivar clientes. `JwtInterceptor` cierra la sesión ante un 401; la sesión se guarda en `sessionStorage`.
 
+**Modo demostración** (`Demo:Activo`, apagado por defecto; en local, `dotnet run --launch-profile demo`): `Custom/Demo.cs` cambia la conexión a una base terminada en `_demo` y `DemoReinicio` la migra, la borra y la vuelve a llenar al arrancar y cada 6 horas. No quitar ese sufijo: es lo que protege la base real. `[NoEnDemo]` bloquea usuarios, logo y datos del negocio; ponerlo en todo endpoint nuevo que afecte el acceso o lo que se ve sin sesión. Una tabla nueva debe agregarse al borrado de `Reiniciar`. La App lo sabe por `GET /Demo` (`DemoService`).
+
 **Versiones:** .NET 10 con EF Core 9, porque Pomelo no tiene versión para EF Core 10: no subir los paquetes `Microsoft.EntityFrameworkCore.*` ni `dotnet-ef` a la 10 sin cambiar de proveedor. En consultas EF, usar `Contains` sobre `List<T>`, no sobre arreglos (C# 14 los resuelve de otra forma y EF 9 puede fallar).
 
 **Pruebas:** `ApiFactory` levanta la API completa con EF InMemory, sin MySQL ni secretos. InMemory no aplica claves foráneas ni transacciones reales, así que lo que dependa de ellas debe probarse contra un MySQL local.

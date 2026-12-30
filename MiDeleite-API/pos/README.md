@@ -49,6 +49,19 @@ En el servidor: `dotnet mideleite-api.dll reset-password <usuario>`. La contrase
 
 Las contraseñas anteriores a este cambio (SHA-256) ya no son válidas y hay que restablecerlas.
 
+## Demostración
+
+Con `Demo:Activo` en `true` (en el servidor, `Demo__Activo=true`), la entrada ofrece un usuario
+administrador y uno cajero sin pedir contraseña, con datos ficticios. En desarrollo:
+
+```
+dotnet run --launch-profile demo
+```
+
+Usa una base aparte, con el nombre de la configurada más `_demo`, y la crea si el usuario de MySQL
+tiene permiso. **Esa base se borra y se vuelve a llenar** al arrancar y cada 6 horas. No se pueden
+cambiar los usuarios, el logo ni los datos del negocio.
+
 ## Pruebas
 
 ```

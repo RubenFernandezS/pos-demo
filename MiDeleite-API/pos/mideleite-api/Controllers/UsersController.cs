@@ -38,6 +38,7 @@ namespace mideleite_api.Controllers
 
         // POST
         [HttpPost]
+        [NoEnDemo]
         public ActionResult<Response<UserInfoDTO>> Post([FromBody] UserSaveDTO dto)
         {
             if (!PasswordValida(dto.Password))
@@ -65,6 +66,7 @@ namespace mideleite_api.Controllers
         }
 
         [HttpPut("{id}")]
+        [NoEnDemo]
         public ActionResult<Response<UserInfoDTO>> Put(string id, [FromBody] UserSaveDTO dto)
         {
             if (id != dto.Id)
@@ -96,6 +98,7 @@ namespace mideleite_api.Controllers
         }
 
         [HttpPut("anular")]
+        [NoEnDemo]
         public ActionResult<Response<UserInfoDTO>> ChangeStatus(UserInfoDTO dto)
         {
             var user = _contenedorTrabajo.User.GetUserById(dto.Id);

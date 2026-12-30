@@ -1,5 +1,6 @@
 import { Component, ElementRef, ViewChild } from '@angular/core';
 import { User } from 'src/app/models/user';
+import { DemoService } from 'src/app/services/demo.service';
 import { DialogoService } from 'src/app/services/dialogo.service';
 import { mensajeError } from 'src/app/utils/http';
 import { UserService } from 'src/app/services/user.service';
@@ -12,6 +13,7 @@ declare var bootstrap: any;
     standalone: false
 })
 export class UserComponent {
+  readonly demo = this.demoService.datos;
   users: User[] = [];
   loading: boolean = false;
   guardando: boolean = false;
@@ -28,7 +30,8 @@ export class UserComponent {
 
   constructor(
     private userService: UserService,
-    private dialogo: DialogoService
+    private dialogo: DialogoService,
+    private demoService: DemoService
   ) {}
 
   ngOnInit(): void {

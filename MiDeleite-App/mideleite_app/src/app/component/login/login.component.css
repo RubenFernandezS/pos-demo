@@ -24,6 +24,11 @@ h1 {
   text-align: center;
 }
 
+.demo {
+  margin: 0;
+  text-align: center;
+}
+
 .btn-lg {
   min-height: 52px;
   font-size: 1.15rem;

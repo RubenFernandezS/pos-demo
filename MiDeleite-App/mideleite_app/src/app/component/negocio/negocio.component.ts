@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import { Negocio } from 'src/app/models/negocio';
 import { AvisosService } from 'src/app/services/avisos.service';
 import { NegocioService } from 'src/app/services/negocio.service';
+import { DemoService } from 'src/app/services/demo.service';
 import { DialogoService } from 'src/app/services/dialogo.service';
 import { LogoService } from 'src/app/services/logo.service';
 import { mensajeError } from 'src/app/utils/http';
@@ -20,13 +21,15 @@ export class NegocioComponent implements OnInit {
   negocio: Negocio | null = null; // Sin cargar no hay formulario: guardarlo borraría los datos
   guardando: boolean = false;
   guardandoLogo: boolean = false;
+  readonly demo = this.demoService.datos;
   error: string | null = null;
 
   constructor(
     private negocioService: NegocioService,
     private avisos: AvisosService,
     private dialogo: DialogoService,
-    private logoService: LogoService
+    private logoService: LogoService,
+    private demoService: DemoService
   ) {}
 
   ngOnInit(): void {
