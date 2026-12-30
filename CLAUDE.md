@@ -40,7 +40,6 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 - El esquema se maneja con migraciones de EF Core en `MiDeleite.AccessData/Migrations`. Desde `mideleite-api/` (antes, `dotnet tool restore`):
   - `dotnet ef migrations add <Nombre> --project ../MiDeleite.AccessData`
   - `dotnet ef database update --project ../MiDeleite.AccessData`
-  - El comando deja un `obj/*.EntityFrameworkCore.targets` sin ignorar en `MiDeleite.AccessData`: borrarlo.
 - `data.sql` trae datos de ejemplo sin usuarios. `baseline-migraciones.sql` adapta una base creada antes de las migraciones.
 
 ## Arquitectura
@@ -75,12 +74,8 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 
 Las fases 1 (acceso seguro), 2 (ventas y caja) y 3 (errores y rendimiento) están terminadas. No tomar estos comportamientos como intencionales ni copiarlos.
 
-Mantenimiento pendiente: sacar de Git los archivos generados y actualizar Angular y .NET.
+Mantenimiento pendiente: actualizar Angular y .NET.
 
 - El punto de venta carga todos los productos y clientes, y abre siempre en la categoría 1.
 
 Fase 4: mejoras de interfaz y funciones nuevas.
-
-## Cuidado con
-
-- `mideleite-api/packages/` y `MiDeleite.AccessData/obj/` (salvo `obj/Debug`) contienen archivos generados que están en Git: excluirlos de las búsquedas y no incluir en commits los cambios que produzca compilar. Para compilar sin tocarlos, usar `--artifacts-path <carpeta temporal>`.
