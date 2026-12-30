@@ -1,8 +1,12 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -28,7 +32,8 @@ public class ApiFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<ApplicationDbContext>>();
-            services.AddDbContext<ApplicationDbContext>(o => o.UseInMemoryDatabase(_db));
+            services.AddDbContext<ApplicationDbContext>(o => o.UseInMemoryDatabase(_db)
+                .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
         });
     }
 
@@ -52,7 +57,38 @@ public class ApiFactory : WebApplicationFactory<Program>
         Agregar("4", "sha", "user", 1, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("string"))).ToLower());
         Agregar("5", "plano", "user", 1, "texto plano!");
         Agregar("6", "vacio", "user", 1, "");
-        db.Bill.Add(new Bill { Id = 1, IdClient = 1, Total = 10, Status = 1 });
+        db.Client.Add(new Client { Id = 1, Name = "Sin Cliente", Cedula = "0", PhoneNumber = "0", Type = "Fisico", Email = "", Address = "" });
+        db.Product.AddRange(
+            new Product { Id = 1, Name = "Cono", Description = "", Price = 500.10m, Cost = 400, Stock = 5, IdCategory = 1 },
+            new Product { Id = 2, Name = "Pepsi", Description = "", Price = 1200, Cost = 1000, Stock = 5, IdCategory = 1 },
+            new Product { Id = 3, Name = "Retirado", Description = "", Price = 100, Cost = 50, Stock = 5, IdCategory = 1, Status = 0 });
+        // Factura anterior a la caja en el servidor: no descontó inventario
+        db.Bill.Add(new Bill
+        {
+            Id = 1, IdClient = 1, Total = 1200, MontoEfectivo = 1200, Status = 1,
+            Concepts = [new Concept { IdProduct = 2, Quantity = 1, Price = 1200, SubTotal = 1200 }]
+        });
         db.SaveChanges();
+    }
+
+    public Task<HttpResponseMessage> Login(string usuario, string clave) =>
+        CreateClient().PostAsJsonAsync("/api/Access/Login", new { userName = usuario, password = clave });
+
+    /// <summary>Cliente HTTP con la sesión de ese usuario.</summary>
+    public async Task<HttpClient> Como(string usuario)
+    {
+        var r = await Login(usuario, Clave);
+        r.EnsureSuccessStatusCode();
+        var json = await r.Content.ReadFromJsonAsync<JsonElement>();
+        var c = CreateClient();
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer", json.GetProperty("data").GetProperty("token").GetString());
+        return c;
+    }
+
+    public T Db<T>(Func<ApplicationDbContext, T> consulta)
+    {
+        using var scope = Services.CreateScope();
+        return consulta(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
     }
 }

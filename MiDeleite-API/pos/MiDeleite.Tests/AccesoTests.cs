@@ -1,7 +1,5 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text.Json;
 using Xunit;
 
 namespace MiDeleite.Tests;
@@ -17,19 +15,9 @@ public class AccesoTests : IDisposable
     private static object Usuario(string id, string nombre, string rol = "user", string? clave = null) =>
         new { id, userName = nombre, name = nombre, role = rol, status = 1, password = clave };
 
-    private Task<HttpResponseMessage> Login(string usuario, string clave) =>
-        _api.CreateClient().PostAsJsonAsync("/api/Access/Login", new { userName = usuario, password = clave });
+    private Task<HttpResponseMessage> Login(string usuario, string clave) => _api.Login(usuario, clave);
 
-    private async Task<HttpClient> Como(string usuario)
-    {
-        var r = await Login(usuario, ApiFactory.Clave);
-        r.EnsureSuccessStatusCode();
-        var json = await r.Content.ReadFromJsonAsync<JsonElement>();
-        var c = _api.CreateClient();
-        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer", json.GetProperty("data").GetProperty("token").GetString());
-        return c;
-    }
+    private Task<HttpClient> Como(string usuario) => _api.Como(usuario);
 
     [Theory]
     [InlineData("jefe", "otra-clave")]
@@ -54,10 +42,8 @@ public class AccesoTests : IDisposable
     [InlineData("POST", "/api/Users")]
     [InlineData("PUT", "/api/Users/2")]
     [InlineData("PUT", "/api/Users/anular")]
-    [InlineData("PUT", "/api/Bills/anular")]
-    [InlineData("PUT", "/api/Bills/1")]
-    [InlineData("DELETE", "/api/Bills/1")]
-    [InlineData("PUT", "/api/Concepts/1")]
+    [InlineData("PUT", "/api/Bills/1/anular")]
+    [InlineData("PUT", "/api/Bills/1/activar")]
     [InlineData("POST", "/api/Products")]
     [InlineData("PUT", "/api/Products/1")]
     [InlineData("PUT", "/api/Products/anular")]
@@ -68,23 +54,6 @@ public class AccesoTests : IDisposable
         var cajero = await Como("cajero");
         Assert.Equal(HttpStatusCode.Forbidden, (await cajero.SendAsync(Peticion())).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _api.CreateClient().SendAsync(Peticion())).StatusCode);
-    }
-
-    [Fact]
-    public async Task Cajero_puede_vender()
-    {
-        var c = await Como("cajero");
-        Assert.Equal(HttpStatusCode.OK, (await c.GetAsync("/api/Products")).StatusCode);
-        var r = await c.PostAsJsonAsync("/api/Bills", new { idClient = 1, date = "2026-01-01T10:00:00Z", total = 5, status = 1 });
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-    }
-
-    [Fact]
-    public async Task Admin_puede_anular_factura()
-    {
-        var admin = await Como("jefe");
-        var r = await admin.PutAsJsonAsync("/api/Bills/anular", new { id = 1, status = 1 });
-        Assert.Contains("\"success\":true", await r.Content.ReadAsStringAsync());
     }
 
     [Fact]

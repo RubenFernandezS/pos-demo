@@ -10,8 +10,8 @@ namespace MiDeleite.Models
 
         public int Quantity { get; set; }
 
-        public double Price { get; set; }
-        public double SubTotal { get; set; }
+        public decimal Price { get; set; }
+        public decimal SubTotal { get; set; }
 
         public int IdProduct { get; set; } //Llave foránea a la tabla product
 

@@ -1,30 +1,10 @@
-﻿using MiDeleite.Models;
 using MiDeleite.AccessData.Data.Repository.IRepository;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using MiDeleite.Models;
 
 namespace MiDeleite.AccessData.Data.Repository
 {
-    public class ConceptRepository : Repository<Concept>, IConceptRepository
+    // Las ventas y la caja se modifican solo desde mideleite-api/Servicios
+    public class ConceptRepository(ApplicationDbContext context) : Repository<Concept>(context), IConceptRepository
     {
-        private readonly ApplicationDbContext _context;
-        public ConceptRepository(ApplicationDbContext context) : base(context) 
-        {
-            _context = context;
-        }
-
-        public void Update(Concept concept)
-        {
-            var obj = _context.Concept.FirstOrDefault(p =>  p.Id == concept.Id);
-            obj.Quantity = concept.Quantity;
-            obj.Price = concept.Price;
-            obj.Status = concept.Status;
-            obj.SubTotal = concept.SubTotal;
-
-            _context.SaveChanges(); 
-    }
     }
 }

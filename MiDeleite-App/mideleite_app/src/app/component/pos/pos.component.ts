@@ -3,43 +3,44 @@ import {
   ElementRef,
   OnInit,
   ViewChild,
-  OnDestroy,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { Observable, Subscription } from 'rxjs';
 import { Category } from 'src/app/models/category';
 import { CategoryService } from 'src/app/services/category.service';
 import { Product } from 'src/app/models/product';
 import { ProductService } from 'src/app/services/product.service';
 import { ClientService } from 'src/app/services/client.service';
 import { BillService } from 'src/app/services/bill.service';
-import { ConceptService } from 'src/app/services/concept.service';
 import { Concept } from 'src/app/models/concept';
 import { Bill } from 'src/app/models/bill';
+import { Venta } from 'src/app/models/venta';
 import { Client } from 'src/app/models/client';
 import { CierrecajaService } from 'src/app/services/cierrecaja.service';
 import { CierreCaja } from 'src/app/models/cierreCaja';
 
 declare var bootstrap: any;
 
+const redondear = (monto: number) => Math.round(monto * 100) / 100;
+
 @Component({
   selector: 'app-pos',
   templateUrl: './pos.component.html',
   styleUrls: ['./pos.component.css'],
 })
-export class PosComponent implements OnInit, OnDestroy {
+export class PosComponent implements OnInit {
   public lstCategory: Category[] = [];
   public lstProduct: Product[] = [];
   public lstClient: Client[] = [];
   public lstProductFilter: Product[] = [];
   public concepts: Concept[] = [];
-  private bills: Bill[] = [];
   public client: Client = this.resetClient();
   public selectedClientId: number = 1;
   //private cierreCaja: CierreCaja = this.initCierreCaja();
   public horaApertura: Date = new Date();
   public fecha: string = '';
-  public bill: Bill = this.getBill();
+  public bill: Bill | null = null; // Última factura cobrada
+  public procesando: boolean = false;
+  // Identifica este cobro: si se reintenta, el servidor no lo duplica
+  private claveVenta: string | null = null;
 
   public total: number = 0;
   public cambio: number = 0;
@@ -52,7 +53,6 @@ export class PosComponent implements OnInit, OnDestroy {
   public montoApertura: number = 0; // Nuevo campo para el monto de apertura
 
   public caja: boolean = false;
-  private cajaSubscription!: Subscription;
   public efectivo: boolean = true;
   public tarjeta: boolean = false;
   public sinpe: boolean = false;
@@ -64,7 +64,7 @@ export class PosComponent implements OnInit, OnDestroy {
   public totalEfectivo: number = 0; // Total de ventas en efectivo
   public totalTarjeta: number = 0; // Total de ventas con tarjeta
   public totalSinpe: number = 0; // Total de ventas con Sinpe
-  public datosCierreTemporal: any = null; // Para almacenar datos de cierre temporalmente
+  private versionCaja: number = 0; // Versión del resumen de cierre mostrado
 
   public error: string | null = null;
 
@@ -85,7 +85,6 @@ export class PosComponent implements OnInit, OnDestroy {
     private productServices: ProductService,
     private clientServices: ClientService,
     private billServices: BillService,
-    private conceptServices: ConceptService,
     private cierreCajaServices: CierrecajaService
   ) {
     this.getClient();
@@ -98,23 +97,34 @@ export class PosComponent implements OnInit, OnDestroy {
     this.client = this.resetClient();
     this.selectedClientId = 1;
 
-    // Suscribirse al estado de la caja desde el servicio
-    this.cajaSubscription = this.cierreCajaServices.cajaState$.subscribe(
-      (state) => {
-        if (state) {
-          this.caja = state.estado;
-          if (state.fechaHoraApertura) {
-            this.horaApertura = state.fechaHoraApertura; // Actualizar la hora de apertura
-          }
-          // Actualizar el monto de apertura desde el estado guardado
-          if (state.montoApertura) {
-            this.montoApertura = state.montoApertura;
-          }
-        } else {
-          this.caja = false;
-        }
-      }
-    );
+    localStorage.removeItem('cajaInfo'); // La caja ahora está en el servidor
+    this.loadCaja();
+  }
+
+  private loadCaja(): void {
+    this.cierreCajaServices.actual().subscribe({
+      next: (caja) => {
+        this.caja = caja !== null;
+        if (caja) this.setCaja(caja);
+      },
+      error: (err) => this.showError('Error al consultar la caja', err),
+    });
+  }
+
+  private setCaja(caja: CierreCaja): void {
+    this.horaApertura = new Date(caja.horaApertura);
+    this.montoApertura = caja.montoApertura;
+    this.cantidadTickets = caja.totalTiquetes;
+    this.totalBills = caja.total;
+    this.totalEfectivo = caja.montoEfectivo;
+    this.totalTarjeta = caja.montoTarjeta;
+    this.totalSinpe = caja.montoSinpe;
+    this.versionCaja = caja.version;
+  }
+
+  private showError(contexto: string, err: any): void {
+    this.error = err.error?.message || contexto;
+    alert(this.error);
   }
 
   ngAfterViewInit() {
@@ -127,13 +137,13 @@ export class PosComponent implements OnInit, OnDestroy {
     this.cierreCajaModal = new bootstrap.Modal(
       this.cierreCajaModalRef.nativeElement
     );
-  }
 
-  ngOnDestroy() {
-    // Desuscribirse para evitar memory leaks
-    if (this.cajaSubscription) {
-      this.cajaSubscription.unsubscribe();
-    }
+    // La venta ya está cobrada: al cerrar el aviso, de la forma que sea, se
+    // vacía el carrito para no cobrarla otra vez
+    this.printConfirmModal.nativeElement.addEventListener(
+      'hidden.bs.modal',
+      () => this.finishSale()
+    );
   }
 
   public openBillModal(): void {
@@ -184,23 +194,21 @@ export class PosComponent implements OnInit, OnDestroy {
     });
   }
 
-  public getBill(): Bill {
-    const now = new Date();
-    const dateWithOffset = now.toISOString().replace('Z', '-06:00');
-
-    let billNew = {
-      id: 0,
+  private getVenta(): Venta {
+    this.claveVenta ??= crypto.randomUUID();
+    return {
+      claveVenta: this.claveVenta,
       idClient: this.client ? this.client.id : 1,
-      date: dateWithOffset,
-      total: this.total,
-      status: 1,
+      lineas: this.concepts.map(({ idProduct, quantity }) => ({
+        idProduct,
+        quantity,
+      })),
       montoEfectivo: this.montoEfectivo,
       montoTarjeta: this.montoTarjeta,
       montoSinpe: this.montoSinpe,
-      noReferenciaTarjeta: this.referenciaTarjeta,
-      noReferenciaSinpe: this.referenciaSinpe,
+      noReferenciaTarjeta: this.referenciaTarjeta || 0,
+      noReferenciaSinpe: this.referenciaSinpe || 0,
     };
-    return billNew;
   }
 
   public onClientChange(): void {
@@ -227,99 +235,39 @@ export class PosComponent implements OnInit, OnDestroy {
   // Modificar para que realmente abra la caja después de cerrar el modal
   public openCaja() {
     // Validar que el monto sea un número positivo
-    if (this.montoApertura < 0) {
+    if (this.montoApertura == null || this.montoApertura < 0) {
       alert('El monto de apertura debe ser mayor o igual a 0');
       return;
     }
 
-    // Abrir la caja con el monto especificado
-    this.cierreCajaServices.toggleCaja(true, this.montoApertura);
-
-    // Obtenemos el estado actual de la caja desde el servicio para sincronizar
-    const cajaState = this.cierreCajaServices.getCajaState();
-
-    // Actualizamos nuestra variable local con la fecha de apertura del servicio
-    if (cajaState && cajaState.fechaHoraApertura) {
-      this.horaApertura = cajaState.fechaHoraApertura;
-    }
-
-    // Si estamos abriendo la caja, establecer cliente por defecto
-    this.selectedClientId = 1; // Opción por defecto
-    this.client = this.resetClient();
-
-    // Cerrar el modal de apertura
-    this.abrirCajaModal.hide();
-  }
-
-  public closeCaja() {
-    this.fechaHoraCierre = new Date();
-
-    // Obtener la hora de apertura directamente del servicio
-    const cajaState = this.cierreCajaServices.getCajaState();
-    const horaApertura = cajaState?.fechaHoraApertura || new Date();
-    const montoApertura = cajaState?.montoApertura || 0;
-
-    this.billServices.get().subscribe({
-      next: (data) => {
-        // Guardamos todas las facturas
-        this.bills = data;
-
-        // Filtramos las facturas que están entre la hora de apertura y cierre
-        const billsInRange = this.bills.filter((bill) => {
-          // Convertimos la fecha de la factura a objeto Date si es un string
-          const billDate =
-            typeof bill.date === 'string' ? new Date(bill.date) : bill.date;
-
-          // Verificamos que la fecha de la factura esté entre horaApertura y horaCierre
-          return billDate >= horaApertura && billDate <= this.fechaHoraCierre;
-        });
-
-        // Calculamos el total solamente de las facturas dentro del rango
-        let sumaTotal = 0;
-        let sumaEfectivo = 0;
-        let sumaTarjeta = 0;
-        let sumaSinpe = 0;
-
-        billsInRange.forEach((bill) => {
-          sumaTotal += bill.total;
-
-          // Sumamos los montos por tipo de pago
-          sumaEfectivo += bill.montoEfectivo || 0;
-          sumaTarjeta += bill.montoTarjeta || 0;
-          sumaSinpe += bill.montoSinpe || 0;
-        });
-
-        this.totalBills = sumaTotal;
-        this.cantidadTickets = billsInRange.length;
-        this.totalEfectivo = sumaEfectivo;
-        this.totalTarjeta = sumaTarjeta;
-        this.totalSinpe = sumaSinpe;
-
-        // Ahora que tenemos el total filtrado, creamos el objeto cierreCaja
-        // Para el backend, enviamos la fecha en UTC sin offset
-        // El backend se encargará de la conversión a la zona horaria local
-        const cierreCaja = {
-          id: 0,
-          horaApertura: this.horaApertura,
-          horaCierre: this.fechaHoraCierre,
-          total: this.totalBills,
-          montoEfectivo: sumaEfectivo,
-          montoTarjeta: sumaTarjeta,
-          montoSinpe: sumaSinpe,
-          totalTiquetes: billsInRange.length,
-          montoApertura: montoApertura,
-        };
-
-        // Guardamos temporalmente los datos del cierre
-        this.datosCierreTemporal = cierreCaja;
-
-        // Mostramos el modal de cierre de caja en lugar de procesar directamente
-        this.cierreCajaModal.show();
+    this.cierreCajaServices.abrir(this.montoApertura).subscribe({
+      next: (caja) => {
+        this.setCaja(caja);
+        this.caja = true;
+        this.selectedClientId = 1;
+        this.client = this.resetClient();
+        this.abrirCajaModal.hide();
       },
       error: (err) => {
-        alert('Error al obtener las Facturas');
-        this.error = 'Error al obtener las Facturas';
+        this.showError('Error al abrir la caja', err);
+        this.loadCaja();
       },
+    });
+  }
+
+  // Muestra el resumen que calcula el servidor; se cierra al confirmar
+  public closeCaja() {
+    this.cierreCajaServices.actual().subscribe({
+      next: (caja) => {
+        if (!caja) {
+          this.caja = false;
+          return;
+        }
+        this.setCaja(caja);
+        this.fechaHoraCierre = new Date();
+        this.cierreCajaModal.show();
+      },
+      error: (err) => this.showError('Error al consultar la caja', err),
     });
   }
 
@@ -331,7 +279,7 @@ export class PosComponent implements OnInit, OnDestroy {
 
     if (existingItem) {
       // Si el producto ya está en la factura, incrementar la cantidad
-      this.increaseQuantity(existingItem);
+      this.setQuantity(existingItem, existingItem.quantity + 1);
     } else {
       // Si el producto no está en la factura, agregarlo
       let newItem: Concept = {
@@ -354,24 +302,16 @@ export class PosComponent implements OnInit, OnDestroy {
     return product ? product.name : `Producto #${productId}`;
   }
 
-  public updateQuantity(event: any, item: Concept) {
-    item.quantity = event.target.value;
+  // Una cantidad no válida queda en 0 y no deja pagar
+  public setQuantity(item: Concept, valor: any) {
+    const cantidad = Number(valor);
+    item.quantity = Number.isInteger(cantidad) && cantidad > 0 ? cantidad : 0;
     item.subtotal = item.quantity * item.price;
     this.calculateTotal();
   }
 
-  public increaseQuantity(item: Concept) {
-    item.quantity++;
-    item.subtotal = item.quantity * item.price;
-    this.calculateTotal();
-  }
-
-  public decreaseQuantity(item: Concept) {
-    if (item.quantity > 1) {
-      item.quantity--;
-      item.subtotal = item.quantity * item.price;
-      this.calculateTotal();
-    }
+  public get cantidadesValidas(): boolean {
+    return this.concepts.every((item) => item.quantity > 0);
   }
 
   public removeItem(index: number) {
@@ -380,7 +320,10 @@ export class PosComponent implements OnInit, OnDestroy {
   }
 
   private calculateTotal() {
-    this.total = this.concepts.reduce((sum, item) => sum + item.subtotal, 0);
+    this.total = redondear(
+      this.concepts.reduce((sum, item) => sum + item.subtotal, 0)
+    );
+    this.claveVenta = null; // Cambió el carrito: es otra venta
   }
 
   public changeEfectivo() {
@@ -400,7 +343,7 @@ export class PosComponent implements OnInit, OnDestroy {
   }
 
   public get montoFaltante(): number {
-    return (
+    return redondear(
       this.total - (this.montoEfectivo + this.montoSinpe + this.montoTarjeta)
     );
   }
@@ -450,59 +393,45 @@ export class PosComponent implements OnInit, OnDestroy {
 
   // Método pay actualizado para validar que el monto sea correcto
   public pay() {
-    if (!this.validatePayment()) {
+    if (this.procesando) {
       return;
     }
 
     // Ajustar los montos según el método de pago seleccionado cuando no se divide el monto
     if (!this.dividirMonto) {
-      if (this.efectivo) {
-        this.montoEfectivo = this.total;
-        this.montoTarjeta = 0;
-        this.montoSinpe = 0;
-      } else if (this.tarjeta) {
-        this.montoEfectivo = 0;
-        this.montoTarjeta = this.total;
-        this.montoSinpe = 0;
-      } else if (this.sinpe) {
-        this.montoEfectivo = 0;
-        this.montoTarjeta = 0;
-        this.montoSinpe = this.total;
-      }
+      this.montoEfectivo = this.efectivo ? this.total : 0;
+      this.montoTarjeta = this.tarjeta ? this.total : 0;
+      this.montoSinpe = this.sinpe ? this.total : 0;
     }
 
-    let bill: Bill = this.getBill();
+    if (!this.validatePayment()) {
+      return;
+    }
 
-    this.billServices.post(bill).subscribe({
+    this.procesando = true;
+    this.billServices.post(this.getVenta()).subscribe({
       next: (data) => {
+        this.procesando = false;
         this.bill = data;
-        this.concepts.forEach((element) => {
-          element.idBill = data.id;
-          this.conceptServices.post(element).subscribe({
-            next: () => {},
-            error: (err) => {
-              alert('Error al guardar concepto ' + element.id);
-              this.error = 'Error al guardar el concepto ' + element.id;
-            },
-          });
-        });
+        this.billModal.hide();
+        setTimeout(() => {
+          this.printModal.show();
+        }, 300);
       },
       error: (err) => {
-        alert('Error al guardar la Factura');
-        this.error = 'Error al guardar la Factura';
+        // El carrito se conserva para corregir y reintentar
+        this.procesando = false;
+        this.showError('Error al guardar la Factura', err);
+        this.getProduct();
       },
     });
-
-    // Cerrar el modal después de procesar
-    this.billModal.hide();
-
-    setTimeout(() => {
-      this.printModal.show();
-    }, 300);
   }
 
   public closeAndClear() {
     this.printModal.hide();
+  }
+
+  private finishSale(): void {
     this.clearBill();
 
     this.sale = true;
@@ -514,6 +443,7 @@ export class PosComponent implements OnInit, OnDestroy {
   private clearBill(): void {
     // Reiniciar lista de conceptos
     this.concepts = [];
+    this.claveVenta = null;
 
     // Reiniciar montos
     this.total = 0;
@@ -540,6 +470,15 @@ export class PosComponent implements OnInit, OnDestroy {
   }
 
   public validatePayment(): boolean {
+    if (
+      this.efectivo &&
+      !this.dividirMonto &&
+      !(this.cambio >= this.total)
+    ) {
+      alert('El monto recibido no cubre el total de la factura');
+      return false;
+    }
+
     // Validar que no se esté excediendo el total
     if (this.montoFaltante < 0) {
       alert('El monto total ingresado excede el total de la factura');
@@ -759,7 +698,7 @@ export class PosComponent implements OnInit, OnDestroy {
 
         <div class="ticket-info">
           <div>Fecha: ${dateStr} Hora: ${timeStr}</div>
-          <div>Comprobante #: ${this.bill.id}</div>
+          <div>Comprobante #: ${this.bill?.id ?? ''}</div>
         </div>
 
         <table class="ticket-table">
@@ -874,23 +813,15 @@ export class PosComponent implements OnInit, OnDestroy {
 
   // Método para confirmar el cierre después de ver el resumen
   public confirmCierreCaja() {
-    if (!this.datosCierreTemporal) {
-      console.error('No hay datos de cierre para procesar');
-      return;
-    }
-
-    // Guardamos el cierre de caja en la base de datos
-    this.cierreCajaServices.post(this.datosCierreTemporal).subscribe({
-      next: (response) => {
-        // Cerramos el modal
+    this.cierreCajaServices.cerrar(this.versionCaja).subscribe({
+      next: () => {
         this.cierreCajaModal.hide();
-        // Cambiamos el estado de la caja después de haber procesado los datos
-        this.cierreCajaServices.toggleCaja(false);
+        this.caja = false;
       },
       error: (err) => {
-        console.error('Error al guardar el cierre de caja', err);
-        alert('Error al guardar el cierre de caja');
-        this.error = 'Error al guardar el cierre de caja';
+        // Si hubo ventas nuevas, se muestra el resumen actualizado
+        this.showError('Error al guardar el cierre de caja', err);
+        this.closeCaja();
       },
     });
   }

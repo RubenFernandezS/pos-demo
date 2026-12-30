@@ -193,6 +193,12 @@
                       {{ currentBill.status === 1 ? "Activa" : "Anulada" }}
                     </span>
                   </p>
+                  <p *ngIf="currentBill.motivoAnulacion">
+                    <strong>Motivo:</strong> {{ currentBill.motivoAnulacion }}
+                  </p>
+                  <p *ngIf="currentBill.cajero">
+                    <strong>Cajero:</strong> {{ currentBill.cajero }}
+                  </p>
                 </div>
               </div>
             </div>

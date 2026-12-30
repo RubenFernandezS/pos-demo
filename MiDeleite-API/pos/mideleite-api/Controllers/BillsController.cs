@@ -1,99 +1,49 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiDeleite.AccessData.Data.Repository.IRepository;
 using MiDeleite.Models;
+using MiDeleite.Models.DTOs;
 using mideleite_api.Custom;
-
-// For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+using mideleite_api.Servicios;
 
 namespace mideleite_api.Controllers
 {
     [Route("api/[controller]")]
     [Authorize]
     [ApiController]
-    public class BillsController : ControllerBase
+    public class BillsController(IContenedorTrabajo contenedorTrabajo, VentasService ventas) : ControllerBase
     {
-        private readonly IContenedorTrabajo _contenedorTrabajo;
-        public BillsController(IContenedorTrabajo contenedorTrabajo)
-        {
-            _contenedorTrabajo = contenedorTrabajo;
-        }
+        private string IdUser => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
-
-        // GET: api/<BillsController>
         [HttpGet]
         public IEnumerable<Bill> Get()
         {
-            return _contenedorTrabajo.Bill.GetAll();
+            var nombres = contenedorTrabajo.User.GetAll().ToDictionary(u => u.Id, u => u.Name);
+            var bills = contenedorTrabajo.Bill.GetAll().ToList();
+            foreach (var bill in bills.Where(b => b.IdUser != null))
+                bill.Cajero = nombres.GetValueOrDefault(bill.IdUser!);
+            return bills;
         }
 
-        // GET api/<BillsController>/5
-        [HttpGet("{id}")]
-        public Bill Get(int id)
+        [HttpGet("{id:int}")]
+        public ActionResult<Bill> Get(int id)
         {
-            return _contenedorTrabajo.Bill.GetById(id);
+            var bill = contenedorTrabajo.Bill.GetById(id);
+            return bill == null ? NotFound() : bill;
         }
 
-        // POST api/<BillsController>
         [HttpPost]
-        public Bill Post([FromBody] Bill bill)
-        {
-           // bill.Date = DateTimeOffset.Now;
-            bill.Date = DateTime.Now;
+        public Task<Bill> Post(VentaDTO venta) => ventas.Vender(venta, IdUser);
 
-            _contenedorTrabajo.Bill.Add(bill);
-            _contenedorTrabajo.Save();
-
-            var lst = _contenedorTrabajo.Bill.GetAll();
-            var ultima = lst.LastOrDefault();
-            return ultima;
-        }
-
-        [HttpGet("date")]
-        public DateTimeOffset GetDate()
-        {
-            return DateTimeOffset.Now;
-        }
-
-        [HttpPut("anular")]
+        [HttpPut("{id:int}/anular")]
         [Authorize(Roles = Roles.Admin)]
-        public Response<Bill> ChangeStatus(Bill bill)
-        {
-            var msj = "";
-            try
-            {
-                msj = bill.Status == 1 ? "Anulada" : "Habilitada";
+        public async Task<Response<Bill>> Anular(int id, AnularDTO dto) =>
+            new(true, "Factura anulada con éxito", await ventas.Anular(id, dto.Motivo, IdUser));
 
-
-                bill.Status = bill.Status == 1 ? 0 : 1;
-
-                _contenedorTrabajo.Bill.ChangeStatus(bill);
-                _contenedorTrabajo.Save();
-            }
-            catch (Exception ex)
-            {
-                return new Response<Bill>(false, "Error al anular factura: " + ex.Message, bill);
-            }
-
-            return new Response<Bill>(true, "Factura " + msj + " con Éxito" , bill); 
-        }
-
-        // PUT api/<BillsController>/5
-        [HttpPut("{id}")]
+        [HttpPut("{id:int}/activar")]
         [Authorize(Roles = Roles.Admin)]
-        public void Put(int id, [FromBody] Bill bill)
-        {
-            _contenedorTrabajo.Bill.Update(bill);
-            _contenedorTrabajo.Save();
-        }
-
-        // DELETE api/<BillsController>/5
-        [HttpDelete("{id}")]
-        [Authorize(Roles = Roles.Admin)]
-        public void Delete(int id)
-        {
-            _contenedorTrabajo.Bill.Remove(id);
-            _contenedorTrabajo.Save();
-        }
+        public async Task<Response<Bill>> Activar(int id) =>
+            new(true, "Factura activada con éxito", await ventas.Activar(id));
     }
 }

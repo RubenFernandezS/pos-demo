@@ -64,6 +64,7 @@
       <thead class="table-dark">
         <tr>
           <th>ID</th>
+          <th>Cajero</th>
           <th>Hora Apertura</th>
           <th>Hora Cierre</th>
           <th>Total</th>
@@ -78,6 +79,7 @@
       <tbody>
         <tr *ngFor="let cierre of cierresCajaFiltrados.reverse()">
           <td>{{ cierre.id }}</td>
+          <td>{{ cierre.cajero || "—" }}</td>
           <td>{{ cierre.horaApertura | date : "dd/MM/yyyy HH:mm" }}</td>
           <td>{{ cierre.horaCierre | date : "dd/MM/yyyy HH:mm" }}</td>
           <td>{{ cierre.total | currency : "CRC" : "₡" }}</td>

@@ -22,6 +22,8 @@
       <div class="col" *ngFor="let product of lstProductFilter">
         <button
           class="button-product w-100"
+          [disabled]="product.stock <= 0"
+          [title]="'Existencias: ' + product.stock"
           (click)="addProductToBill(product)"
         >
           {{ product.name }}
@@ -91,18 +93,21 @@
               <div class="input-group">
                 <button
                   class="btn btn-sm btn-outline-secondary"
-                  (click)="decreaseQuantity(item)"
+                  [disabled]="item.quantity <= 1"
+                  (click)="setQuantity(item, item.quantity - 1)"
                 >
                   -
                 </button>
                 <input
                   class="form-control text-center quantity"
-                  [(ngModel)]="item.quantity"
-                  (input)="updateQuantity($event, item)"
+                  type="number"
+                  min="1"
+                  [ngModel]="item.quantity"
+                  (ngModelChange)="setQuantity(item, $event)"
                 />
                 <button
                   class="btn btn-sm btn-outline-secondary"
-                  (click)="increaseQuantity(item)"
+                  (click)="setQuantity(item, item.quantity + 1)"
                 >
                   +
                 </button>
@@ -137,7 +142,13 @@
         class="d-grid gap-2 d-md-flex justify-content-md-end mt-3"
         *ngIf="concepts.length > 0"
       >
-        <button class="btn btn-info" (click)="openBillModal()">Pagar</button>
+        <button
+          class="btn btn-info"
+          [disabled]="!cantidadesValidas"
+          (click)="openBillModal()"
+        >
+          Pagar
+        </button>
       </div>
     </div>
   </div>
@@ -352,8 +363,13 @@
           >
             Cancelar
           </button>
-          <button type="button" class="btn btn-primary w-25" (click)="pay()">
-            Pagar
+          <button
+            type="button"
+            class="btn btn-primary w-25"
+            [disabled]="procesando"
+            (click)="pay()"
+          >
+            {{ procesando ? "Guardando..." : "Pagar" }}
           </button>
         </div>
       </div>

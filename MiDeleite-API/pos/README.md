@@ -23,6 +23,18 @@ dotnet user-secrets set "Jwt:Key" "<clave aleatoria>"
 Los orígenes que pueden llamar a la API desde el navegador están en `Cors:AllowedOrigins`
 (`appsettings.<Entorno>.json`).
 
+## Base de datos
+
+El esquema se crea y actualiza con migraciones, desde `mideleite-api/`:
+
+```
+dotnet tool restore
+dotnet ef database update --project ../MiDeleite.AccessData
+```
+
+`data.sql` (raíz del repositorio) carga datos de ejemplo en una base nueva.
+Si la base se creó con el antiguo `db.sql`, respáldala y ejecuta antes, una sola vez, `baseline-migraciones.sql`.
+
 ## Usuarios
 
 No hay registro público. Los administradores gestionan usuarios desde la App.

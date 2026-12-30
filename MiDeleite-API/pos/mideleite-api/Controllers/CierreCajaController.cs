@@ -1,48 +1,39 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiDeleite.AccessData.Data.Repository.IRepository;
 using MiDeleite.Models;
+using MiDeleite.Models.DTOs;
+using mideleite_api.Servicios;
 
 namespace mideleite_api.Controllers
 {
     [Route("api/[controller]")]
     [Authorize]
     [ApiController]
-    public class CierreCajaController : ControllerBase
+    public class CierreCajaController(IContenedorTrabajo contenedorTrabajo, CajaService caja) : ControllerBase
     {
-        private readonly IContenedorTrabajo _contenedorTrabajo;
-        public CierreCajaController(IContenedorTrabajo contenedorTrabajo)
-        {
-            _contenedorTrabajo = contenedorTrabajo;
-        }
+        private string IdUser => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
-
+        /// <summary>Cajas ya cerradas.</summary>
         [HttpGet]
         public IEnumerable<CierresCaja> Get()
         {
-            return _contenedorTrabajo.CierreCaja.GetAll();
-        }
-       
-        [HttpGet("{id}")]
-        public CierresCaja Get(int id)
-        {
-            return _contenedorTrabajo.CierreCaja.GetById(id);
+            var nombres = contenedorTrabajo.User.GetAll().ToDictionary(u => u.Id, u => u.Name);
+            var cierres = contenedorTrabajo.CierreCaja.GetAll(c => c.HoraCierre != null).ToList();
+            foreach (var cierre in cierres.Where(c => c.IdUser != null))
+                cierre.Cajero = nombres.GetValueOrDefault(cierre.IdUser!);
+            return cierres;
         }
 
-        [HttpPost]
-        public CierresCaja Post([FromBody] CierresCaja cierre)
-        {
-            TimeZoneInfo cstZone = TimeZoneInfo.FindSystemTimeZoneById("Central Standard Time");
-            cierre.HoraApertura = TimeZoneInfo.ConvertTimeFromUtc(cierre.HoraApertura, cstZone).AddHours(-1);
-            cierre.HoraCierre = TimeZoneInfo.ConvertTimeFromUtc(cierre.HoraCierre, cstZone).AddHours(-1);
+        /// <summary>Caja abierta del usuario; 204 si no tiene.</summary>
+        [HttpGet("actual")]
+        public Task<CierresCaja?> Actual() => caja.Actual(IdUser);
 
-            _contenedorTrabajo.CierreCaja.Add(cierre);
-            _contenedorTrabajo.Save();
+        [HttpPost("abrir")]
+        public Task<CierresCaja> Abrir(AbrirCajaDTO dto) => caja.Abrir(dto.MontoApertura, IdUser);
 
-            var lst = _contenedorTrabajo.CierreCaja.GetAll();
-            var ultimo = lst.LastOrDefault();
-            return ultimo;
-        }
+        [HttpPost("cerrar")]
+        public Task<CierresCaja> Cerrar(CerrarCajaDTO dto) => caja.Cerrar(dto.Version, IdUser);
     }
 }

@@ -2,6 +2,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CierreCaja } from 'src/app/models/cierreCaja';
 import { CierrecajaService } from 'src/app/services/cierrecaja.service';
+import { diaCR, enRangoCR } from 'src/app/utils/fecha';
 
 @Component({
   selector: 'app-cierres',
@@ -27,19 +28,10 @@ export class CierresComponent implements OnInit {
 
   // Inicializar filtro para mostrar solo el último mes por defecto
   inicializarFiltroUltimoMes(): void {
-    const hoy = new Date();
-    hoy.setDate(hoy.getDate() - 1);
-
-    // Obtener el primer día del mes anterior
-    const primerDiaMesAnterior = new Date(
-      hoy.getFullYear(),
-      hoy.getMonth() - 1,
-      1
-    );
-
-    // Formato para el input date (YYYY-MM-DD)
-    this.fechaInicio = primerDiaMesAnterior.toISOString().split('T')[0];
-    this.fechaFin = hoy.toISOString().split('T')[0];
+    // Desde el primer día del mes anterior hasta hoy
+    this.fechaFin = diaCR();
+    const [anio, mes] = this.fechaFin.split('-').map(Number);
+    this.fechaInicio = diaCR(new Date(anio, mes - 2, 1, 12));
   }
 
   // Aplicar filtro cuando cambian las fechas
@@ -49,18 +41,9 @@ export class CierresComponent implements OnInit {
       return;
     }
 
-    // Crear objetos Date con la zona horaria local
-    const fechaInicioObj = new Date(this.fechaInicio + 'T00:00:00');
-    const fechaFinObj = new Date(this.fechaFin + 'T23:59:59');
-
-    this.cierresCajaFiltrados = this.cierresCaja.filter((cierre) => {
-      // Asegurarse de que horaCierre es un objeto Date
-      const fechaCierre =
-        typeof cierre.horaCierre === 'string'
-          ? new Date(cierre.horaCierre)
-          : cierre.horaCierre;
-      return fechaCierre >= fechaInicioObj && fechaCierre <= fechaFinObj;
-    });
+    this.cierresCajaFiltrados = this.cierresCaja.filter((cierre) =>
+      enRangoCR(cierre.horaCierre!, this.fechaInicio, this.fechaFin)
+    );
   }
 
   // Limpiar filtros y volver al último mes

@@ -7,6 +7,7 @@ import { ProductService } from 'src/app/services/product.service';
 import { ConceptService } from 'src/app/services/concept.service';
 import { forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
+import { diaCR } from 'src/app/utils/fecha';
 
 interface BillWithClientName extends Bill {
   clientName?: string;
@@ -28,7 +29,7 @@ export class ReportDailyComponent implements OnInit {
   products: Product[] = [];
   loading: boolean = false;
   error: string | null = null;
-  selectedDate: string = this.getCurrentDate();
+  selectedDate: string = diaCR();
 
   // Sales totals
   totalSales: number = 0;
@@ -45,13 +46,6 @@ export class ReportDailyComponent implements OnInit {
     private conceptService: ConceptService,
     private clientService: ClientService
   ) {}
-
-  // Método para obtener la fecha actual en el formato correcto
-  getCurrentDate(): string {
-    let today = new Date();
-    today.setDate(today.getDate() - 1);
-    return today.toISOString().split('T')[0];
-  }
 
   ngOnInit(): void {
     this.loadProducts();
@@ -96,9 +90,7 @@ export class ReportDailyComponent implements OnInit {
 
     // Filtrar facturas por fecha
     const filteredBills = this.bills.filter((bill) => {
-      // Convertir la fecha de la factura a formato ISO y comparar solo la parte de la fecha
-      const billDate = new Date(bill.date).toISOString().split('T')[0];
-      return billDate === this.selectedDate;
+      return diaCR(bill.date) === this.selectedDate;
     });
 
     // Fetch client names for filtered bills
@@ -116,20 +108,21 @@ export class ReportDailyComponent implements OnInit {
       next: (billsWithNames) => {
         this.filteredBills = billsWithNames;
 
-        // Calculate sales totals
-        this.totalSales = this.filteredBills.reduce(
+        // Las anuladas se listan, pero no suman
+        const activas = this.filteredBills.filter((b) => b.status === 1);
+        this.totalSales = activas.reduce(
           (sum, bill) => sum + bill.total,
           0
         );
-        this.totalCash = this.filteredBills.reduce(
+        this.totalCash = activas.reduce(
           (sum, bill) => sum + bill.montoEfectivo,
           0
         );
-        this.totalCard = this.filteredBills.reduce(
+        this.totalCard = activas.reduce(
           (sum, bill) => sum + bill.montoTarjeta,
           0
         );
-        this.totalSinpe = this.filteredBills.reduce(
+        this.totalSinpe = activas.reduce(
           (sum, bill) => sum + bill.montoSinpe,
           0
         );
@@ -147,7 +140,7 @@ export class ReportDailyComponent implements OnInit {
     const productSalesMap = new Map<string, number>();
 
     // Crear un array de observables para obtener conceptos de cada factura
-    const conceptRequests = this.filteredBills.map((bill) =>
+    const conceptRequests = this.filteredBills.filter((b) => b.status === 1).map((bill) =>
       this.conceptService
         .getConceptsBill(bill.id)
         .pipe(catchError(() => of([])))

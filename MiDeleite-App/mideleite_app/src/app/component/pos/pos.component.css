@@ -95,3 +95,7 @@ input[type="number"] {
   font-weight: bold;
   letter-spacing: 0.03em;
 }
+
+.button-product:disabled {
+  opacity: 0.5;
+}

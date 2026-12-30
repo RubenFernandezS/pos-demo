@@ -37,13 +37,18 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 - La API no arranca sin `ConnectionStrings:DefaultConnection` y `Jwt:Key` (32 bytes o más). En desarrollo están en user-secrets; en el servidor, en las variables `ConnectionStrings__DefaultConnection` y `Jwt__Key`. Nunca van en `appsettings*.json`.
 - Los orígenes CORS están en `Cors:AllowedOrigins` de `appsettings.<Entorno>.json`.
 - La URL de la API para la App está en `src/environments/`. Producción: `https://ferseg.cloud/pos-api/api`.
-- No hay migraciones: el esquema es `db.sql` (volcado de MySQL 8) y `data.sql` trae datos de ejemplo sin usuarios. Un cambio de modelo exige cambiar también el esquema SQL.
+- El esquema se maneja con migraciones de EF Core en `MiDeleite.AccessData/Migrations`. Desde `mideleite-api/` (antes, `dotnet tool restore`):
+  - `dotnet ef migrations add <Nombre> --project ../MiDeleite.AccessData`
+  - `dotnet ef database update --project ../MiDeleite.AccessData`
+  - El comando deja un `obj/*.EntityFrameworkCore.targets` sin ignorar en `MiDeleite.AccessData`: borrarlo.
+- `data.sql` trae datos de ejemplo sin usuarios. `baseline-migraciones.sql` adapta una base creada antes de las migraciones.
 
 ## Arquitectura
 
 **API** (`MiDeleite-API/pos`), tres proyectos más pruebas: `mideleite-api` (controladores, `Program.cs`) → `MiDeleite.AccessData` (EF Core + Pomelo) → `MiDeleite.Models` (entidades y DTO).
 
-- Los controladores usan `IContenedorTrabajo` (unidad de trabajo): un repositorio por entidad y un único `Save()`. Una entidad nueva requiere `DbSet` en `ApplicationDbContext`, repositorio con su interfaz y propiedad en `ContenedorTrabajo` y su interfaz.
+- Las ventas y la caja se modifican solo desde `mideleite-api/Servicios` (`VentasService`, `CajaService`), que usan `ApplicationDbContext` directamente. Rechazan con `ReglaNegocioException`, que un filtro convierte en 400/404/409 con `message` para mostrar al usuario.
+- El resto de controladores usa `IContenedorTrabajo` (unidad de trabajo): un repositorio por entidad y un único `Save()`. Una entidad nueva requiere `DbSet` en `ApplicationDbContext`, repositorio con su interfaz y propiedad en `ContenedorTrabajo` y su interfaz.
 - Salvo en usuarios, los controladores reciben y devuelven las entidades EF directamente. Para usuarios se usan `UserSaveDTO` (entrada) y `UserInfoDTO` (salida, sin contraseña).
 - Varios endpoints envuelven la respuesta en `Response<T>` (`success`, `message`, `data`) y devuelven errores con HTTP 200 y `success: false`. `UsersController` y el login ya usan códigos HTTP reales; es el estilo a seguir.
 - `Status` 1 = activo, 0 = inactivo o anulado, en casi todas las tablas.
@@ -54,23 +59,23 @@ No hay linter. `ng test` solo tiene el spec de plantilla de Angular, que está d
 
 **App** (Angular 16, NgModules, Bootstrap 5): un componente por pantalla en `src/app/component` y un servicio HTTP por recurso en `src/app/services`.
 
-**Flujo de venta y caja (la lógica está en el navegador):** `pos.component.ts` calcula totales y pagos, envía la factura (`POST /Bills`) y después una petición por línea (`POST /Concepts`). La caja abierta solo existe en `localStorage` (`cajaInfo`, en `cierrecaja.service.ts`); el cierre se calcula en el navegador y se envía a `POST /CierreCaja`. El cliente 1 es "Sin Cliente", usado por defecto en las ventas.
+**Flujo de venta y caja:**
+- `POST /Bills` recibe productos, cantidades y pagos (`VentaDTO`). El servidor pone precios y total, exige que los pagos sumen el total, descuenta `Stock` y guarda todo en una transacción. `ClaveVenta` identifica el cobro: repetirlo devuelve la misma factura.
+- Cada usuario tiene como máximo una caja abierta (`CierresCaja` con `HoraCierre` nula; lo garantiza el índice único de `AbiertaPor`) y no se vende sin ella. `Version` cambia con cada venta o anulación, y el cierre se rechaza si no coincide con el resumen que vio el usuario.
+- Anular exige motivo y devuelve inventario; activar lo vuelve a descontar. Las facturas sin `IdCaja` son anteriores a este flujo y no mueven inventario. Un cierre ya hecho no se recalcula.
+- `Reintentos.Ejecutar` repite la operación ante conflictos. Guardar siempre en el orden caja → productos → factura: otro orden produce bloqueos mutuos en MySQL que las pruebas en memoria no detectan.
+- Las fechas se guardan en UTC. En la App, los filtros por día usan `src/app/utils/fecha.ts` (hora de Costa Rica), no `toISOString()`.
+- El cliente 1 es "Sin Cliente", usado por defecto en las ventas.
 
 ## Problemas conocidos
 
-La fase 1 (acceso seguro) está terminada. No tomar estos comportamientos como intencionales ni copiarlos.
-
-Fase 2, ventas y caja:
-- La venta no es atómica, y `POST /Bills` devuelve la última factura de la tabla en vez de la recién creada.
-- El servidor confía en los precios y totales del navegador; `Stock` nunca cambia al vender ni al anular.
-- Las facturas anuladas suman en cierres y reportes. No se guarda qué cajero vendió.
-- `CierreCajaController` convierte horas con "Central Standard Time" menos 1 hora, incorrecto de noviembre a marzo; lo correcto es `America/Costa_Rica`. Los reportes filtran fechas en UTC.
-- `Concept` y `CierresCaja` guardan importes en `double`; deben ser `decimal`.
+Las fases 1 (acceso seguro) y 2 (ventas y caja) están terminadas. No tomar estos comportamientos como intencionales ni copiarlos.
 
 Fase 3, errores y rendimiento:
 - `Repository.Remove(int id)` no borra nada aunque la API responda éxito.
-- `db.sql` usa `ON DELETE CASCADE`: borrar una categoría, un cliente o un producto arrastra facturas o líneas.
-- `conceptBill/{id}` lee la tabla `concept` completa y los reportes hacen peticiones por cada factura.
+- Los reportes hacen dos peticiones por cada factura y los listados no paginan.
+- Editar un producto envía también `Stock`: si hubo ventas con el formulario abierto, las existencias quedan con el valor viejo.
+- Si se desactiva a un usuario con la caja abierta, nadie más puede cerrarla.
 - Las plantillas de tiquete insertan nombres sin escapar en el HTML.
 
 Fase 4: mejoras de interfaz y funciones nuevas.

@@ -7,11 +7,13 @@ import { BillService } from '../../services/bill.service';
 import { ClientService } from '../../services/client.service';
 import { ConceptService } from '../../services/concept.service';
 import { ProductService } from '../../services/product.service';
+import { Response } from 'src/app/models/response';
+import { Observable } from 'rxjs';
 import * as XLSX from 'xlsx'; // Importar xlsx
 import * as FileSaver from 'file-saver';
 import { UserLogin } from 'src/app/models/userLogin';
 import { AuthService } from 'src/app/services/auth.service';
-import { Observable } from 'rxjs';
+import { diaCR, enRangoCR, haceUnMesCR } from 'src/app/utils/fecha';
 
 declare var bootstrap: any;
 
@@ -70,15 +72,8 @@ export class BillingComponent implements OnInit {
 
   // Inicializar los filtros de fecha para mostrar el último mes por defecto
   initDateFilters(): void {
-    const today = new Date();
-    today.setDate(today.getDate() - 1);
-    this.endDate = today.toISOString().split('T')[0]; // Fecha actual en formato YYYY-MM-DD
-
-    // Fecha hace un mes
-    const oneMonthAgo = new Date();
-    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
-    oneMonthAgo.setDate(oneMonthAgo.getDate() - 1);
-    this.startDate = oneMonthAgo.toISOString().split('T')[0];
+    this.startDate = haceUnMesCR();
+    this.endDate = diaCR();
 
     this.applyDateFilters();
   }
@@ -154,19 +149,9 @@ export class BillingComponent implements OnInit {
       return;
     }
 
-    const start = new Date(this.startDate);
-    const end = new Date(this.endDate);
-    end.setDate(end.getDate() + 1);
-    end.setHours(23, 59, 59); // Establecer al final del día
-
-    /* console.log('Fecha inicio ' + start);
-    console.log('Fecha fin ' + end);*/
-
-    this.filteredBills = this.bills.filter((bill) => {
-      const billDate = new Date(bill.date);
-
-      return billDate >= start && billDate <= end;
-    });
+    this.filteredBills = this.bills.filter((bill) =>
+      enRangoCR(bill.date, this.startDate, this.endDate)
+    );
   }
 
   // Método para abrir el modal de vista detallada
@@ -452,34 +437,35 @@ export class BillingComponent implements OnInit {
     return ticketHTML;
   }
 
-  // Método para confirmar el cambio de estado de una factura
+  // Anular pide el motivo; activar, solo confirmación
   confirmChangeStatus(bill: Bill): void {
-    const action = bill.status === 1 ? 'anular' : 'activar';
-    if (confirm(`¿Está seguro que desea ${action} la factura #${bill.id}?`)) {
-      this.changeStatus(bill);
+    if (bill.status === 1) {
+      const motivo = prompt(`Motivo para anular la factura #${bill.id}:`);
+      if (motivo === null) return;
+      if (!motivo.trim()) {
+        alert('Debe indicar el motivo de la anulación');
+        return;
+      }
+      this.changeStatus(this.billService.anular(bill.id, motivo));
+    } else if (confirm(`¿Está seguro que desea activar la factura #${bill.id}?`)) {
+      this.changeStatus(this.billService.activar(bill.id));
     }
   }
 
-  // Método para cambiar el estado de una factura
-  changeStatus(bill: Bill): void {
+  private changeStatus(peticion: Observable<Response<Bill>>): void {
     this.loading = true;
 
-    this.billService.changeStatus(bill).subscribe({
+    peticion.subscribe({
       next: (response) => {
         this.loading = false;
-        alert(
-          response.message ||
-            `La factura ha sido ${
-              bill.status === 1 ? 'anulada' : 'activada'
-            } correctamente`
-        );
+        alert(response.message);
         this.loadBills(); // Recargar la lista de facturas
       },
       error: (err) => {
         this.loading = false;
-        this.error = `Error al ${
-          bill.status === 1 ? 'anular' : 'activar'
-        } la factura: ${err.message}`;
+        this.error =
+          err.error?.message ||
+          'Error al cambiar el estado de la factura: ' + err.message;
       },
     });
   }
@@ -499,6 +485,8 @@ export class BillingComponent implements OnInit {
       Tarjeta: bill.montoTarjeta,
       SINPE: bill.montoSinpe,
       Estado: bill.status === 1 ? 'Activa' : 'Anulada',
+      Cajero: bill.cajero || '',
+      'Motivo de anulación': bill.motivoAnulacion || '',
     }));
 
     // Crear una hoja de trabajo

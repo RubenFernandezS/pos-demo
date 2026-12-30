@@ -7,6 +7,7 @@ import { ProductService } from 'src/app/services/product.service';
 import { ConceptService } from 'src/app/services/concept.service';
 import { forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
+import { diaCR, enRangoCR, haceUnMesCR } from 'src/app/utils/fecha';
 import * as XLSX from 'xlsx'; // Importar xlsx
 import * as FileSaver from 'file-saver';
 
@@ -29,9 +30,8 @@ export class ReportBillComponent implements OnInit {
   filteredBills: BillWithClientName[] = [];
   products: Product[] = [];
   error: string | null = null;
-  startDate: string = '';
-  endDate: string = new Date().toISOString().split('T')[0];
-  selectedDate: string = this.getCurrentDate();
+  startDate: string = haceUnMesCR();
+  endDate: string = diaCR();
 
   loading: boolean = false;
 
@@ -52,22 +52,9 @@ export class ReportBillComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.initDate();
     this.loadProducts();
     //this.applyDateFilters();
     this.loadBills();
-  }
-
-  initDate() {
-    let end = new Date(this.endDate);
-    end.setDate(end.getDate() - 1);
-    end.setHours(23, 59, 59);
-    this.endDate = end.toISOString().split('T')[0];
-
-    let start = new Date();
-    start.setHours(0, 0, 0);
-    start.setMonth(start.getMonth() - 1);
-    this.startDate = start.toISOString().split('T')[0];
   }
 
   exportToExcel(): void {
@@ -110,12 +97,6 @@ export class ReportBillComponent implements OnInit {
     FileSaver.saveAs(blob, fileName);
   }
 
-  getCurrentDate(): string {
-    let today = new Date();
-    //today.setDate(today.getDate() - 1)
-    return today.toISOString().split('T')[0];
-  }
-
   loadBills(): void {
     this.loading = true;
     this.error = null;
@@ -139,21 +120,9 @@ export class ReportBillComponent implements OnInit {
       return;
     }
 
-    const start = new Date(this.startDate);
-    start.setHours(0, 0, 0);
-    start.setDate(start.getDate() + 1);
-    const end = new Date(this.endDate);
-    end.setDate(end.getDate() + 1);
-    end.setHours(23, 59, 59); // Establecer al final del día
-
-    console.log('Fecha inicio ' + start);
-    console.log('Fecha fin ' + end);
-
-    this.filteredBills = this.bills.filter((bill) => {
-      const billDate = new Date(bill.date);
-
-      return billDate >= start && billDate <= end;
-    });
+    this.filteredBills = this.bills.filter((bill) =>
+      enRangoCR(bill.date, this.startDate, this.endDate)
+    );
     this.filterBillsByDate();
   }
 
@@ -176,13 +145,6 @@ export class ReportBillComponent implements OnInit {
     this.totalSinpe = 0;
     this.productSales = [];
 
-    // Filtrar facturas por fecha
-    /*const filteredBills = this.bills.filter((bill) => {
-      // Convertir la fecha de la factura a formato ISO y comparar solo la parte de la fecha
-      const billDate = new Date(bill.date).toISOString().split('T')[0];
-      return billDate >= this.startDate && billDate <= this.startDate;
-    });*/
-    console.log('inicia ' + this.startDate + ' Final ' + this.endDate);
     // Fetch client names for filtered bills
     const clientRequests = this.filteredBills.map((bill) =>
       this.clientService.getClient(bill.idClient).pipe(
@@ -198,20 +160,21 @@ export class ReportBillComponent implements OnInit {
       next: (billsWithNames) => {
         this.filteredBills = billsWithNames;
 
-        // Calculate sales totals
-        this.totalSales = this.filteredBills.reduce(
+        // Las anuladas se listan, pero no suman
+        const activas = this.filteredBills.filter((b) => b.status === 1);
+        this.totalSales = activas.reduce(
           (sum, bill) => sum + bill.total,
           0
         );
-        this.totalCash = this.filteredBills.reduce(
+        this.totalCash = activas.reduce(
           (sum, bill) => sum + bill.montoEfectivo,
           0
         );
-        this.totalCard = this.filteredBills.reduce(
+        this.totalCard = activas.reduce(
           (sum, bill) => sum + bill.montoTarjeta,
           0
         );
-        this.totalSinpe = this.filteredBills.reduce(
+        this.totalSinpe = activas.reduce(
           (sum, bill) => sum + bill.montoSinpe,
           0
         );
@@ -229,7 +192,7 @@ export class ReportBillComponent implements OnInit {
     const productSalesMap = new Map<string, number>();
 
     // Crear un array de observables para obtener conceptos de cada factura
-    const conceptRequests = this.filteredBills.map((bill) =>
+    const conceptRequests = this.filteredBills.filter((b) => b.status === 1).map((bill) =>
       this.conceptService
         .getConceptsBill(bill.id)
         .pipe(catchError(() => of([])))
@@ -264,7 +227,6 @@ export class ReportBillComponent implements OnInit {
   }
 
   onDateChange(date: string): void {
-    this.selectedDate = date;
     this.filteredBills = [];
 
     this.applyDateFilters();
