@@ -788,9 +788,7 @@
           </div>
           @if (contadoValido) {
             <p class="vuelto" [class.vuelto-falta]="diferenciaCaja < 0" aria-live="polite">
-              {{
-                diferenciaCaja < 0 ? "Faltan" : diferenciaCaja > 0 ? "Sobran" : "Sin diferencia"
-              }}
+              {{ textoDiferencia }}
               <strong>{{
                 (diferenciaCaja < 0 ? -diferenciaCaja : diferenciaCaja)
                 | currency : "CRC" : "₡" : "1.0-2"

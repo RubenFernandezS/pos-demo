@@ -6,7 +6,7 @@ import { AuthService } from 'src/app/services/auth.service';
 import { CierrecajaService } from 'src/app/services/cierrecaja.service';
 import { diaCR } from 'src/app/utils/fecha';
 import { DialogoService } from 'src/app/services/dialogo.service';
-import { redondear } from 'src/app/utils/monto';
+import { colones, redondear } from 'src/app/utils/monto';
 import { mensajeError } from 'src/app/utils/http';
 
 @Component({
@@ -88,10 +88,10 @@ export class CierresComponent implements OnInit {
   }
 
   async cerrarAbierta(caja: CierreCaja): Promise<void> {
-    const efectivo = (caja.montoEfectivo + caja.montoApertura).toFixed(2);
+    const efectivo = colones(caja.montoEfectivo + caja.montoApertura);
     const contado = await this.dialogo.pedirTexto({
       titulo: `Cerrar la caja de ${caja.cajero || 'otro usuario'}`,
-      mensaje: `Tiquetes: ${caja.totalTiquetes}. Efectivo esperado: ₡${efectivo}`,
+      mensaje: `Tiquetes: ${caja.totalTiquetes}. Efectivo esperado: ${efectivo}`,
       campo: 'Efectivo contado (vacío si no lo puede contar)',
       numero: true,
       opcional: true,

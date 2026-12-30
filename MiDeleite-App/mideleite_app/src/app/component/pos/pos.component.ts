@@ -20,7 +20,7 @@ import { escaparHtml } from 'src/app/utils/html';
 import { AvisosService } from 'src/app/services/avisos.service';
 import { mensajeError } from 'src/app/utils/http';
 import { imprimirHtml } from 'src/app/utils/imprimir';
-import { redondear } from 'src/app/utils/monto';
+import { colones, redondear } from 'src/app/utils/monto';
 import { normalizar } from 'src/app/utils/texto';
 
 declare var bootstrap: any;
@@ -357,6 +357,11 @@ export class PosComponent implements OnInit {
   // Lo que sobra (positivo) o falta (negativo) en la caja
   public get diferenciaCaja(): number {
     return redondear((this.efectivoContado ?? 0) - this.efectivoEsperado);
+  }
+
+  public get textoDiferencia(): string {
+    if (this.diferenciaCaja === 0) return 'Sin diferencia';
+    return this.diferenciaCaja < 0 ? 'Faltan' : 'Sobran';
   }
 
   // Muestra el resumen que calcula el servidor; se cierra al confirmar
@@ -710,8 +715,8 @@ export class PosComponent implements OnInit {
         <tr>
           <td>${concept.quantity}</td>
           <td>${productName}</td>
-          <td>₡${concept.price.toFixed(2)}</td>
-          <td>₡${concept.subTotal.toFixed(2)}</td>
+          <td>${colones(concept.price)}</td>
+          <td>${colones(concept.subTotal)}</td>
         </tr>
       `;
     });
@@ -724,7 +729,7 @@ export class PosComponent implements OnInit {
         <div class="total-row">
           <div style="display: flex; justify-content: space-between;">
             <span>TOTAL:</span>
-            <span>₡${this.total.toFixed(2)}</span>
+            <span>${colones(this.total)}</span>
           </div>
         </div>
     `;
@@ -738,14 +743,14 @@ export class PosComponent implements OnInit {
     if (this.metodo === 'dividido') {
       // Si el pago es dividido
       if (this.montoEfectivo > 0) {
-        ticketHTML += `<div>Efectivo: ₡${this.montoEfectivo.toFixed(2)}</div>`;
+        ticketHTML += `<div>Efectivo: ${colones(this.montoEfectivo)}</div>`;
       }
       if (this.montoTarjeta > 0) {
-        ticketHTML += `<div>Tarjeta: ₡${this.montoTarjeta.toFixed(2)}</div>`;
+        ticketHTML += `<div>Tarjeta: ${colones(this.montoTarjeta)}</div>`;
         ticketHTML += `<div>Ref. Tarjeta: ${this.referenciaTarjeta}</div>`;
       }
       if (this.montoSinpe > 0) {
-        ticketHTML += `<div>Sinpe: ₡${this.montoSinpe.toFixed(2)}</div>`;
+        ticketHTML += `<div>Sinpe: ${colones(this.montoSinpe)}</div>`;
         ticketHTML += `<div>Ref. Sinpe: ${this.referenciaSinpe}</div>`;
       }
     } else {
@@ -753,8 +758,8 @@ export class PosComponent implements OnInit {
       if (this.metodo === 'efectivo') {
         ticketHTML += `
           <div>Efectivo</div>
-          <div>Monto: ₡${(this.recibido ?? 0).toFixed(2)}</div>
-          <div>Cambio: ₡${this.vuelto.toFixed(2)}</div>
+          <div>Monto: ${colones(this.recibido ?? 0)}</div>
+          <div>Cambio: ${colones(this.vuelto)}</div>
         `;
       } else if (this.metodo === 'tarjeta') {
         ticketHTML += `
@@ -919,7 +924,7 @@ export class PosComponent implements OnInit {
         </div>
         <div class="info-row">
           <span>Monto de Apertura:</span>
-          <span>₡${this.montoApertura.toFixed(2)}</span>
+          <span>${colones(this.montoApertura)}</span>
         </div>
         <div class="info-row">
           <span>Hora de Cierre:</span>
@@ -936,19 +941,19 @@ export class PosComponent implements OnInit {
         </div>
         <div class="info-row">
           <span>Ingreso Efectivo:</span>
-          <span>₡${this.totalEfectivo.toFixed(2)}</span>
+          <span>${colones(this.totalEfectivo)}</span>
         </div>
         <div class="info-row">
           <span>Ingreso Tarjeta:</span>
-          <span>₡${this.totalTarjeta.toFixed(2)}</span>
+          <span>${colones(this.totalTarjeta)}</span>
         </div>
         <div class="info-row">
           <span>Ingreso Sinpe:</span>
-          <span>₡${this.totalSinpe.toFixed(2)}</span>
+          <span>${colones(this.totalSinpe)}</span>
         </div>
         <div class="info-row total-row">
           <span>Total Ventas:</span>
-          <span>₡${this.totalBills.toFixed(2)}</span>
+          <span>${colones(this.totalBills)}</span>
         </div>
       </div>
 
@@ -957,31 +962,31 @@ export class PosComponent implements OnInit {
       <div class="section">
         <div class="info-row">
           <span>Efectivo Esperado:</span>
-          <span>₡${this.efectivoEsperado.toFixed(2)}</span>
+          <span>${colones(this.efectivoEsperado)}</span>
         </div>
         ${
           this.contadoValido
             ? `<div class="info-row">
           <span>Efectivo Contado:</span>
-          <span>₡${this.efectivoContado!.toFixed(2)}</span>
+          <span>${colones(this.efectivoContado!)}</span>
         </div>
         <div class="info-row total-row">
-          <span>Diferencia:</span>
-          <span>₡${this.diferenciaCaja.toFixed(2)}</span>
+          <span>${this.textoDiferencia}:</span>
+          <span>${colones(Math.abs(this.diferenciaCaja))}</span>
         </div>`
             : ''
         }
         <div class="info-row">
           <span>Tarjeta Esperado:</span>
-          <span>₡${this.totalTarjeta.toFixed(2)}</span>
+          <span>${colones(this.totalTarjeta)}</span>
         </div>
         <div class="info-row">
           <span>Sinpe Esperado:</span>
-          <span>₡${this.totalSinpe.toFixed(2)}</span>
+          <span>${colones(this.totalSinpe)}</span>
         </div>
         <div class="info-row total-row">
           <span>Total Esperado:</span>
-          <span>₡${totalEsperado.toFixed(2)}</span>
+          <span>${colones(totalEsperado)}</span>
         </div>
       </div>
 

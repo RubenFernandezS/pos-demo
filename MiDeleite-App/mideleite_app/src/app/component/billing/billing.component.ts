@@ -14,6 +14,7 @@ import { diaCR, haceUnMesCR } from 'src/app/utils/fecha';
 import { escaparHtml } from 'src/app/utils/html';
 import { mensajeError } from 'src/app/utils/http';
 import { imprimirHtml } from 'src/app/utils/imprimir';
+import { colones } from 'src/app/utils/monto';
 
 declare var bootstrap: any;
 
@@ -257,8 +258,8 @@ export class BillingComponent implements OnInit {
           <tr>
             <td>${concept.quantity}</td>
             <td>${productName}</td>
-            <td>₡${concept.price.toFixed(2)}</td>
-            <td>₡${concept.subTotal.toFixed(2)}</td>
+            <td>${colones(concept.price)}</td>
+            <td>${colones(concept.subTotal)}</td>
           </tr>
         `;
       });
@@ -277,7 +278,7 @@ export class BillingComponent implements OnInit {
         <div class="total-row">
           <div style="display: flex; justify-content: space-between;">
             <span>TOTAL:</span>
-            <span>₡${bill.total.toFixed(2)}</span>
+            <span>${colones(bill.total)}</span>
           </div>
         </div>
     `;
@@ -290,14 +291,14 @@ export class BillingComponent implements OnInit {
 
     // Mostrar los diferentes métodos de pago
     if (bill.montoEfectivo > 0) {
-      ticketHTML += `<div>Efectivo: ₡${bill.montoEfectivo.toFixed(2)}</div>`;
+      ticketHTML += `<div>Efectivo: ${colones(bill.montoEfectivo)}</div>`;
     }
     if (bill.montoTarjeta > 0) {
-      ticketHTML += `<div>Tarjeta: ₡${bill.montoTarjeta.toFixed(2)}</div>`;
+      ticketHTML += `<div>Tarjeta: ${colones(bill.montoTarjeta)}</div>`;
       ticketHTML += `<div>Ref. Tarjeta: ${bill.noReferenciaTarjeta}</div>`;
     }
     if (bill.montoSinpe > 0) {
-      ticketHTML += `<div>Sinpe: ₡${bill.montoSinpe.toFixed(2)}</div>`;
+      ticketHTML += `<div>Sinpe: ${colones(bill.montoSinpe)}</div>`;
       ticketHTML += `<div>Ref. Sinpe: ${bill.noReferenciaSinpe}</div>`;
     }
 
